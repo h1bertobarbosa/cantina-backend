@@ -1,8 +1,8 @@
 import { LoggerService } from '@nestjs/common';
-import * as pino from 'pino';
+import { Logger, pino } from 'pino';
 
 export class PinoLogger implements LoggerService {
-  private logger: pino.Logger;
+  private logger: Logger;
 
   constructor() {
     const isProduction = process.env.NODE_ENV === 'production';
