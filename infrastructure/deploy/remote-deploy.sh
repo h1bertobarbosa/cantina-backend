@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 #
 # Executado na VPS pela esteira (GitHub Actions). Instalado em
-# /opt/cantina/bin/deploy e travado na chave SSH do CI via authorized_keys:
-#   restrict,command="/opt/cantina/bin/deploy" ssh-ed25519 AAAA...
+# /opt/cantina/bin/deploy (root:root, 700). O CI entra como o usuario `deploy`
+# (sem senha e fora do grupo docker):
+#   /home/deploy/.ssh/authorized_keys (pertence ao root):
+#     restrict,command="sudo -n /opt/cantina/bin/deploy \"$SSH_ORIGINAL_COMMAND\"" ssh-ed25519 AAAA...
+#   /etc/sudoers.d/cantina-deploy:
+#     deploy ALL=(root) NOPASSWD: /opt/cantina/bin/deploy
 #
 # Os pacotes no ghcr.io precisam ser publicos; se forem privados, e necessario
 # `docker login ghcr.io` (token com read:packages) feito pelo root.
 #
-# Uso (pelo CI): ssh root@vps "v1.2.3"
+# Uso (pelo CI): ssh deploy@vps "v1.2.3"
 # Alteracoes neste arquivo NAO sao aplicadas pela esteira: reinstale na VPS.
 
 set -Eeuo pipefail

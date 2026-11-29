@@ -16,7 +16,7 @@ concurrency:
 env:
   API_IMAGE: ghcr.io/h1bertobarbosa/cantina-backend
   MIGRATIONS_IMAGE: ghcr.io/h1bertobarbosa/cantina-backend-migrations
-  VPS: root@95.111.232.237
+  VPS: deploy@95.111.232.237
 
 jobs:
   verify:
