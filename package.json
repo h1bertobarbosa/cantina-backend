@@ -22,14 +22,14 @@
     "migrate:down": "dbmate down"
   },
   "dependencies": {
-    "@nestjs/common": "^10.0.0",
-    "@nestjs/config": "^3.2.3",
-    "@nestjs/core": "^10.0.0",
-    "@nestjs/jwt": "^10.2.0",
-    "@nestjs/mapped-types": "*",
-    "@nestjs/platform-express": "^10.0.0",
-    "@nestjs/swagger": "^7.4.0",
-    "bcrypt": "^5.1.1",
+    "@nestjs/common": "^11.2.12",
+    "@nestjs/config": "^4.0.4",
+    "@nestjs/core": "^11.2.12",
+    "@nestjs/jwt": "^11.0.2",
+    "@nestjs/mapped-types": "^2.1.1",
+    "@nestjs/platform-express": "^11.2.12",
+    "@nestjs/swagger": "^11.4.8",
+    "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
     "pg": "^8.12.0",
@@ -37,22 +37,21 @@
     "pino-pretty": "^13.2.0",
     "reflect-metadata": "^0.2.0",
     "rxjs": "^7.8.1",
-    "uuid": "^10.0.0"
+    "uuid": "^11.1.1"
   },
   "devDependencies": {
-    "@nestjs/cli": "^10.0.0",
-    "@nestjs/schematics": "^10.0.0",
-    "@nestjs/testing": "^10.0.0",
+    "@nestjs/cli": "^11.0.24",
+    "@nestjs/schematics": "^11.1.0",
+    "@nestjs/testing": "^11.2.12",
     "@swc/cli": "^0.4.0",
     "@swc/core": "^1.7.26",
     "@swc/jest": "^0.2.36",
-    "@types/bcrypt": "^5.0.2",
-    "@types/express": "^4.17.17",
+    "@types/bcrypt": "^6.0.0",
+    "@types/express": "^5.0.6",
     "@types/jest": "^29.5.2",
     "@types/node": "^20.3.1",
     "@types/pg": "^8.11.6",
     "@types/supertest": "^6.0.0",
-    "@types/uuid": "^10.0.0",
     "@typescript-eslint/eslint-plugin": "^7.0.0",
     "@typescript-eslint/parser": "^7.0.0",
     "dbmate": "^2.35.0",
@@ -89,9 +88,9 @@
     "testEnvironment": "node"
   },
   "allowScripts": {
-    "@nestjs/core@10.3.10": true,
     "@swc/core@1.7.26": true,
-    "bcrypt@5.1.1": true,
-    "nice-napi@1.0.2": true
+    "bcrypt@6.0.0": true,
+    "nice-napi@1.0.2": true,
+    "@scarf/scarf": false
   }
 }
