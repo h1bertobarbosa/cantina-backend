@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { QueryBillingDto } from './dto/query-billing.dto';
 import { PostgresService } from 'src/postgres/postgres.service';
+import { isForeignKeyViolation } from 'src/postgres/is-foreign-key-violation';
 import {
   BillingItemsTable,
   BillingsTable,
@@ -318,7 +319,7 @@ export class BillingsService {
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK');
-      if (error?.code === '23503') {
+      if (isForeignKeyViolation(error)) {
         throw new ConflictException(
           'A fatura possui registros vinculados e nao pode ser excluida.',
         );

@@ -13,6 +13,7 @@ import {
   GuidProvider,
 } from 'src/libs/src/guid/contract/guid-provider.interface';
 import { PostgresService } from 'src/postgres/postgres.service';
+import { isForeignKeyViolation } from 'src/postgres/is-foreign-key-violation';
 import { OutputClientDto } from './dto/output-client.dto';
 import { QueryClientDto } from './dto/query-client.dto';
 import { UpdateClientDto } from './dto/update-client.dto';
@@ -294,10 +295,19 @@ export class ClientsService {
         'Remove the client dependency before deleting this client',
       );
     }
-    await this.postgresService.query(
-      'DELETE FROM clients WHERE id = $1 AND account_id = $2',
-      [id, accountId],
-    );
+    try {
+      await this.postgresService.query(
+        'DELETE FROM clients WHERE id = $1 AND account_id = $2',
+        [id, accountId],
+      );
+    } catch (error) {
+      if (isForeignKeyViolation(error)) {
+        throw new ConflictException(
+          'O cliente possui vendas ou faturas vinculadas e nao pode ser excluido.',
+        );
+      }
+      throw error;
+    }
   }
 
   private async withTransaction<T>(

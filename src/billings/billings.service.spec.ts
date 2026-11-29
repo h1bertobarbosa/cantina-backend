@@ -71,46 +71,50 @@ describe('BillingsService', () => {
     expect(client.release).toHaveBeenCalledTimes(1);
   });
 
-  it('rolls back billing deletion when a dependent delete fails', async () => {
-    const dependencyError = Object.assign(new Error('foreign key'), {
-      code: '23503',
-    });
-    const client = {
-      query: jest
-        .fn()
-        .mockResolvedValueOnce({ rows: [] })
-        .mockResolvedValueOnce({
-          rows: [{ id: 'billing', account_id: 'account' }],
-        })
-        .mockResolvedValueOnce({ rows: [{ id: 'transaction' }] })
-        .mockResolvedValueOnce({ rows: [] })
-        .mockRejectedValueOnce(dependencyError)
-        .mockResolvedValueOnce({ rows: [] }),
-      release: jest.fn(),
-    };
-    const service = new BillingsService(
-      { getClient: jest.fn().mockResolvedValue(client) } as never,
-      guidProvider as never,
-      logger,
-    );
+  it.each(['23001', '23503'])(
+    'rolls back billing deletion when a dependent delete fails (%s)',
+    async (code) => {
+      const dependencyError = Object.assign(new Error('foreign key'), { code });
+      const client = {
+        query: jest
+          .fn()
+          .mockResolvedValueOnce({ rows: [] })
+          .mockResolvedValueOnce({
+            rows: [{ id: 'billing', account_id: 'account' }],
+          })
+          .mockResolvedValueOnce({ rows: [{ id: 'transaction' }] })
+          .mockResolvedValueOnce({ rows: [] })
+          .mockRejectedValueOnce(dependencyError)
+          .mockResolvedValueOnce({ rows: [] }),
+        release: jest.fn(),
+      };
+      const service = new BillingsService(
+        { getClient: jest.fn().mockResolvedValue(client) } as never,
+        guidProvider as never,
+        logger,
+      );
 
-    await expect(
-      service.deleteBilling({
-        id: 'billing',
-        accountId: 'account',
-        userId: 'user',
-        userName: 'Operator',
-        userEmail: 'operator@test.local',
-        obs: 'Fatura duplicada',
-      }),
-    ).rejects.toMatchObject({
-      status: 409,
-      message: 'A fatura possui registros vinculados e nao pode ser excluida.',
-    });
-    expect(client.query.mock.calls.map(([sql]) => sql)).toContain('ROLLBACK');
-    expect(client.query.mock.calls.map(([sql]) => sql)).not.toContain('COMMIT');
-    expect(client.release).toHaveBeenCalledTimes(1);
-  });
+      await expect(
+        service.deleteBilling({
+          id: 'billing',
+          accountId: 'account',
+          userId: 'user',
+          userName: 'Operator',
+          userEmail: 'operator@test.local',
+          obs: 'Fatura duplicada',
+        }),
+      ).rejects.toMatchObject({
+        status: 409,
+        message:
+          'A fatura possui registros vinculados e nao pode ser excluida.',
+      });
+      expect(client.query.mock.calls.map(([sql]) => sql)).toContain('ROLLBACK');
+      expect(client.query.mock.calls.map(([sql]) => sql)).not.toContain(
+        'COMMIT',
+      );
+      expect(client.release).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('returns receipt details without changing the stored balance', async () => {
     const postgresService = {

@@ -1073,53 +1073,62 @@ describe('BillingLedgerService', () => {
     });
   });
 
-  it('creates an active billing in the same transaction when sale client has none', async () => {
-    guidProvider.generate
-      .mockReset()
-      .mockReturnValueOnce('billing-id')
-      .mockReturnValueOnce('transaction-id')
-      .mockReturnValueOnce('billing-item-id')
-      .mockReturnValueOnce('log-id')
-      .mockReturnValue('generated-id');
-    client.query
-      .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({ rows: [aClient] })
-      .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({ rows: [billing] })
-      .mockResolvedValueOnce({ rows: [product] })
-      .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({ rows: [] })
-      .mockResolvedValueOnce({
-        rows: [{ debit_total: '20.00', credit_total: '0.00' }],
-      })
-      .mockResolvedValueOnce({
-        rows: [{ ...billing, amount: '20.00', status: 'OPEN' }],
-      })
-      .mockResolvedValueOnce({ rows: [] });
+  it.each([
+    [new Date(2027, 0, 15), 'Fatura mes: 1/2027'],
+    [new Date(2026, 10, 29), 'Fatura mes: 11/2026'],
+    [new Date(2026, 11, 31), 'Fatura mes: 12/2026'],
+  ])(
+    'creates an active billing in the same transaction when sale client has none (%s)',
+    async (today, description) => {
+      jest.useFakeTimers().setSystemTime(today);
+      guidProvider.generate
+        .mockReset()
+        .mockReturnValueOnce('billing-id')
+        .mockReturnValueOnce('transaction-id')
+        .mockReturnValueOnce('billing-item-id')
+        .mockReturnValueOnce('log-id')
+        .mockReturnValue('generated-id');
+      client.query
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [aClient] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [billing] })
+        .mockResolvedValueOnce({ rows: [product] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({
+          rows: [{ debit_total: '20.00', credit_total: '0.00' }],
+        })
+        .mockResolvedValueOnce({
+          rows: [{ ...billing, amount: '20.00', status: 'OPEN' }],
+        })
+        .mockResolvedValueOnce({ rows: [] });
 
-    await service.addSale({
-      accountId: 'account-id',
-      clientId: 'client-id',
-      items: [{ productId: 'product-id', price: 10, quantity: 2 }],
-      userId: 'user-id',
-      userName: 'User Name',
-      userEmail: 'user@example.com',
-    });
+      await service.addSale({
+        accountId: 'account-id',
+        clientId: 'client-id',
+        items: [{ productId: 'product-id', price: 10, quantity: 2 }],
+        userId: 'user-id',
+        userName: 'User Name',
+        userEmail: 'user@example.com',
+      });
 
-    expect(client.query).toHaveBeenCalledWith(
-      expect.stringContaining('INSERT INTO billings'),
-      [
-        'billing-id',
-        'account-id',
-        'client-id',
-        'TO_RECEIVE',
-        expect.stringContaining('Fatura mes:'),
-        0,
-        0,
-        'OPEN',
-      ],
-    );
-  });
+      expect(client.query).toHaveBeenCalledWith(
+        expect.stringContaining('INSERT INTO billings'),
+        [
+          'billing-id',
+          'account-id',
+          'client-id',
+          'TO_RECEIVE',
+          description,
+          0,
+          0,
+          'OPEN',
+        ],
+      );
+      jest.useRealTimers();
+    },
+  );
 
   it.each(['debit', 'credit', 'sale', 'reversal'])(
     'rejects a foreign account billing for %s without writes',
