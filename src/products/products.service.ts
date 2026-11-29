@@ -1,7 +1,13 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { PostgresService } from 'src/postgres/postgres.service';
+import { isForeignKeyViolation } from 'src/postgres/is-foreign-key-violation';
 import { OutputProductDto } from './dto/output-product.dto';
 import { QueryProductDto } from './dto/query-product.dto';
 import {
@@ -119,9 +125,18 @@ export class ProductsService {
   }
 
   async remove({ id, accountId }: InputGetById) {
-    await this.postgresService.query<ProductTable>(
-      `DELETE FROM products WHERE id = $1 AND account_id = $2`,
-      [id, accountId],
-    );
+    try {
+      await this.postgresService.query<ProductTable>(
+        `DELETE FROM products WHERE id = $1 AND account_id = $2`,
+        [id, accountId],
+      );
+    } catch (error) {
+      if (isForeignKeyViolation(error)) {
+        throw new ConflictException(
+          'O produto possui vendas vinculadas e nao pode ser excluido.',
+        );
+      }
+      throw error;
+    }
   }
 }

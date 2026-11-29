@@ -840,7 +840,7 @@ export class BillingLedgerService {
       {
         accountId: input.accountId,
         clientId: financialOwner.id,
-        description: `Fatura mes: ${new Date().getMonth()}/${new Date().getFullYear()}`,
+        description: `Fatura mes: ${new Date().getMonth() + 1}/${new Date().getFullYear()}`,
       },
       client,
     );

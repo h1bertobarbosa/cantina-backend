@@ -279,4 +279,34 @@ describe('ClientsService dependency management', () => {
     );
     expect(postgres.query.mock.calls[0][0]).not.toContain('DROP TABLE');
   });
+
+  it.each(['23001', '23503'])(
+    'rejects removal with a conflict when the client has linked records (%s)',
+    async (code) => {
+      postgres.query
+        .mockResolvedValueOnce([responsible])
+        .mockResolvedValueOnce([{ exists: false }])
+        .mockRejectedValueOnce({ code });
+
+      await expect(
+        service.remove({ id: responsible.id, accountId: 'account-id' }),
+      ).rejects.toThrow(
+        new ConflictException(
+          'O cliente possui vendas ou faturas vinculadas e nao pode ser excluido.',
+        ),
+      );
+    },
+  );
+
+  it('propagates other database errors on removal', async () => {
+    const error = new Error('connection lost');
+    postgres.query
+      .mockResolvedValueOnce([responsible])
+      .mockResolvedValueOnce([{ exists: false }])
+      .mockRejectedValueOnce(error);
+
+    await expect(
+      service.remove({ id: responsible.id, accountId: 'account-id' }),
+    ).rejects.toBe(error);
+  });
 });
