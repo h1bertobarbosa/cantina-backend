@@ -29,7 +29,8 @@ Resumo: cada feature é um `NestModule` próprio (controller + service + DTOs + 
 | `src/transactions/` | Entidade `Transaction` rica + `TransactionsRepository` (interface/porta) + `PgTransactionsRepository` (adapter) — módulo mais próximo de um padrão "correto" de repositório |
 | `src/dashboard/` | Endpoints agregados (somas/consultas para relatórios) |
 | `src/libs/` | Providers cross-cutting injetáveis por interface: `GUID_PROVIDER` (UUIDv7) e `HASHING_PROVIDER` (bcrypt) |
-| `src/logger/` | `LOGGER` token → `WinstonLogger` (Winston + daily-rotate-file) |
+| `src/logger/` | `LOGGER` token → `PinoLogger` (`adapters/pino-logger.ts`, Pino; `pino-pretty` quando `NODE_ENV` não é `production`) — também é o logger do Nest via `app.useLogger` em `src/main.ts` |
+| `src/logs/` | Consulta de logs de auditoria (tabela `logs`): `GET /logs` (paginado e filtrável) e `GET /logs/accounts`, com SQL inline. Acesso restrito ao e-mail em `AUDIT_ALLOWED_EMAIL` (`logs.service.ts`, `ForbiddenException`) e **entre contas** — exceção à regra de multi-tenancy; não replicar em outros módulos. Não confundir com `src/logger/` |
 | `src/filters/`, `src/exceptions/` | `HttpExceptionFilter` global e `ValidationException` (pouco usada — ver anti-padrões) |
 | `migrations/` | Migrations `dbmate` (SQL puro), nomeadas `<timestamp de 14 dígitos>_<descrição-kebab>.sql` com blocos `-- migrate:up`/`-- migrate:down` |
 | `test/` | E2E Jest (`test/jest-e2e.json`) — hoje contém apenas o boilerplate `app.e2e-spec.ts` |
@@ -85,7 +86,8 @@ Regras observadas:
 - `src/exceptions/validation.exception.ts` (`ValidationException`) existe mas **não determinado com confiança** que esteja em uso ativo — não foi encontrada referência clara nos services revisados. Antes de reutilizá-la, confirme com `grep -rn ValidationException src`; prefira as exceções nativas do Nest, que são o padrão comprovado.
 
 ### Logging
-- Existem **dois mecanismos de log coexistindo** — ver anti-padrão na seção 6. Para código novo, prefira o logger injetado via `LOGGER` token (Winston) como em `src/sales/new-sale.service.ts` (`@Inject(LOGGER) private readonly logger: LoggerService`), não `Logger.log(...)` estático do Nest.
+- Para código novo, prefira o logger injetado via `LOGGER` token (Pino) como em `src/sales/new-sale.service.ts` (`@Inject(LOGGER) private readonly logger: LoggerService`), não `Logger.log(...)` estático do Nest (ver seção 6).
+- Importe o Pino pelo export nomeado (`import { Logger, pino } from 'pino'`). `import * as pino from 'pino'` compila com SWC, mas quebra no boot com `TypeError: _pino is not a function`.
 
 ### Persistência
 - Único ponto de acesso ao banco: `PostgresService.query<T>(sql, params)` (`src/postgres/postgres.service.ts`), que injeta o `Pool` global via `PostgresModule.forRoot(pgConfig())` (registrado uma vez em `app.module.ts`).
@@ -119,15 +121,15 @@ Regras observadas:
 
 **Referência do padrão preferido:** `src/signup/signup.service.ts:32-66`
 
-### Dois mecanismos de logging coexistindo
+### Duas formas de acessar o logger
 
-**Encontrado em:** `src/sales/sales.service.ts:161,171,197` (usa `Logger.log(...)` estático do Nest) vs. `src/sales/new-sale.service.ts:38,81-85` (usa `LOGGER` injetado / Winston)
+**Encontrado em:** `src/sales/sales.service.ts:163`, `src/filters/http-exception.filter.ts:43` (usam `Logger.log(...)` estático do Nest) vs. `src/sales/new-sale.service.ts:40` (usa `LOGGER` injetado)
 
-**Problema:** logs não passam de forma consistente pelo `WinstonLogger` configurado (rotação diária, formato), então parte dos logs de produção pode não ser persistida/roteada como o restante.
+**Problema:** as duas formas saem pelo `PinoLogger` (por causa do `app.useLogger` em `src/main.ts`), mas a chamada estática esconde a dependência e dificulta o mock em testes.
 
 **Faça em vez disso:** injete `@Inject(LOGGER) private readonly logger: LoggerService` no service e use `this.logger.log(...)`.
 
-**Referência do padrão preferido:** `src/sales/new-sale.service.ts:29-38`
+**Referência do padrão preferido:** `src/sales/new-sale.service.ts:40`
 
 ### SQL inline duplicado em vez de repositório, apesar de a abstração existir
 
@@ -240,7 +242,7 @@ Banco local via Docker: `docker compose up -d db` (ver `README.md` e `docker-com
 ## 11. Áreas de Atenção
 
 - **Transações ausentes em `new-sale.service.ts` e `billing.facade.ts`:** risco real de inconsistência de dados em falhas parciais (seção 6). Qualquer mudança nesses fluxos é uma boa oportunidade para introduzir transação real.
-- **Logging duplicado (Winston injetado vs. `Logger` estático do Nest):** inconsistente entre módulos; padronizar gradualmente para o `LOGGER` injetado ao tocar em código existente.
+- **Acesso ao logger inconsistente (`LOGGER` injetado vs. `Logger` estático do Nest):** padronizar gradualmente para o `LOGGER` injetado ao tocar em código existente.
 - **Camada de repositório parcial:** existe em `transactions` (completo) e `sales` (só um método, `billingExists`, pouco usado); os demais módulos (`users`, `products`, `clients`, `billings`) acessam Postgres diretamente do service/facade. Não é um padrão "errado" isolado — é o padrão dominante hoje — mas está em transição; verificar se há decisão do time antes de introduzir repositório em um módulo que não tem.
 - **`ValidationException` (`src/exceptions/validation.exception.ts`) parece não utilizada** — confirmar antes de removê-la ou de usá-la como padrão.
 - **Cobertura de testes real é baixa:** vários `*.spec.ts` são apenas boilerplate (`toBeDefined()`); `test/app.e2e-spec.ts` também é o boilerplate padrão do Nest, sem cobertura das rotas de negócio.
