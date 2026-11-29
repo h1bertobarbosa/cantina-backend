@@ -87,5 +87,11 @@
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
+  },
+  "allowScripts": {
+    "@nestjs/core@10.3.10": true,
+    "@swc/core@1.7.26": true,
+    "bcrypt@5.1.1": true,
+    "nice-napi@1.0.2": true
   }
 }
