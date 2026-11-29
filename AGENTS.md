@@ -4,7 +4,7 @@
 
 - **Linguagem:** TypeScript (target ES2021, `strictNullChecks`/`noImplicitAny` desligados — ver `tsconfig.json`)
 - **Runtime:** Node.js 20+
-- **Framework principal:** NestJS 10 (Express platform), build via `@swc/core` (`nest-cli.json` builder: `swc`)
+- **Framework principal:** NestJS 11 (Express 5), build via `@swc/core` (`nest-cli.json` builder: `swc`)
 - **Persistência:** PostgreSQL via driver `pg` puro (**sem ORM**). Migrations com `dbmate` (`migrations/`)
 - **Auth:** JWT (`@nestjs/jwt`) com guard global + decorator `@Public()`
 - **Testes:** Jest (unitário, `@swc/jest`) + Jest/ts-jest (e2e)
