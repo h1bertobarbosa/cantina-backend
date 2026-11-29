@@ -29,6 +29,7 @@ API_SERVICE="cantina-api_cantinabackend"
 ENV_FILE="/opt/cantina/config/backend.env"
 BACKUP_DIR="/opt/cantina/backups"
 JOB_TIMEOUT=300
+UPDATE_TIMEOUT=180
 
 exec 9>/run/lock/cantina-deploy.lock
 flock -n 9 || { echo "ERRO: outro deploy em andamento." >&2; exit 1; }
@@ -92,9 +93,18 @@ echo "==> Atualizando $API_SERVICE"
 docker service update --detach=false --with-registry-auth \
   --image "$API_DIGEST" "$API_SERVICE"
 
-# `service update` pode retornar 0 mesmo quando o Swarm faz rollback
-UPDATE_STATE="$(docker service inspect "$API_SERVICE" \
-  --format '{{if .UpdateStatus}}{{.UpdateStatus.State}}{{end}}')"
+# `service update` pode retornar 0 mesmo quando o Swarm faz rollback, e retorna
+# antes do fim do periodo de monitoramento (estado ainda `updating`).
+update_state() {
+  docker service inspect "$API_SERVICE" \
+    --format '{{if .UpdateStatus}}{{.UpdateStatus.State}}{{end}}'
+}
+UPDATE_STATE="$(update_state)"
+for ((elapsed = 0; elapsed < UPDATE_TIMEOUT; elapsed += 3)); do
+  [[ "$UPDATE_STATE" == updating || "$UPDATE_STATE" == rollback_started ]] || break
+  sleep 3
+  UPDATE_STATE="$(update_state)"
+done
 RUNNING_IMAGE="$(docker service inspect "$API_SERVICE" \
   --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}')"
 
