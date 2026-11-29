@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+#
+# Executado na VPS pela esteira (GitHub Actions). Instalado em
+# /opt/cantina/bin/deploy e travado na chave SSH do CI via authorized_keys:
+#   restrict,command="/opt/cantina/bin/deploy" ssh-ed25519 AAAA...
+#
+# Os pacotes no ghcr.io precisam ser publicos; se forem privados, e necessario
+# `docker login ghcr.io` (token com read:packages) feito pelo root.
+#
+# Uso (pelo CI): ssh root@vps "v1.2.3"
+# Alteracoes neste arquivo NAO sao aplicadas pela esteira: reinstale na VPS.
+
+set -Eeuo pipefail
+umask 077
+
+VERSION="${SSH_ORIGINAL_COMMAND:-${1:-}}"
+if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "ERRO: versao invalida (esperado vX.Y.Z)." >&2
+  exit 1
+fi
+
+API_IMAGE="ghcr.io/h1bertobarbosa/cantina-backend:$VERSION"
+MIGRATIONS_IMAGE="ghcr.io/h1bertobarbosa/cantina-backend-migrations:$VERSION"
+API_SERVICE="cantina-api_cantinabackend"
+ENV_FILE="/opt/cantina/config/backend.env"
+BACKUP_DIR="/opt/cantina/backups"
+JOB_TIMEOUT=300
+
+exec 9>/run/lock/cantina-deploy.lock
+flock -n 9 || { echo "ERRO: outro deploy em andamento." >&2; exit 1; }
+
+echo "==> Baixando imagens $VERSION"
+docker pull -q "$MIGRATIONS_IMAGE"
+docker pull -q "$API_IMAGE"
+
+digest() {
+  docker image inspect "$1" --format '{{index .RepoDigests 0}}'
+}
+MIGRATIONS_DIGEST="$(digest "$MIGRATIONS_IMAGE")"
+API_DIGEST="$(digest "$API_IMAGE")"
+
+echo "==> Backup do banco"
+DB_CONTAINER="$(docker ps -q --filter label=com.docker.swarm.service.name=cantina_db)"
+[[ -n "$DB_CONTAINER" ]] || { echo "ERRO: container do banco nao encontrado." >&2; exit 1; }
+mkdir -p "$BACKUP_DIR"
+BACKUP="$BACKUP_DIR/pre-deploy-$(date +%Y%m%d-%H%M%S)-$VERSION.dump"
+docker exec -u postgres "$DB_CONTAINER" pg_dump -Fc -d cantina >"$BACKUP.tmp"
+mv "$BACKUP.tmp" "$BACKUP"
+echo "Backup: $BACKUP"
+# mantem os 10 backups de deploy mais recentes
+ls -1t "$BACKUP_DIR"/pre-deploy-*.dump | tail -n +11 | xargs -r rm --
+
+echo "==> Migrations"
+JOB="cantina-migrations-$(date +%s)"
+docker service create \
+  --detach \
+  --with-registry-auth \
+  --name "$JOB" \
+  --mode replicated-job \
+  --replicas 1 \
+  --max-concurrent 1 \
+  --restart-condition none \
+  --constraint 'node.role==manager' \
+  --network cantina_db_network \
+  --env-file "$ENV_FILE" \
+  --limit-memory 256M \
+  "$MIGRATIONS_DIGEST" \
+  --wait up
+
+STATE=""
+for ((elapsed = 0; elapsed < JOB_TIMEOUT; elapsed += 3)); do
+  STATE="$(docker service ps "$JOB" --format '{{.CurrentState}}' | head -n 1)"
+  case "$STATE" in
+    Complete* | Failed* | Rejected*) break ;;
+  esac
+  sleep 3
+done
+
+docker service logs "$JOB" --tail 100 || true
+
+if [[ "$STATE" != Complete* ]]; then
+  echo "ERRO: migrations nao concluidas (estado: $STATE). Job preservado: $JOB" >&2
+  exit 1
+fi
+docker service rm "$JOB"
+
+echo "==> Atualizando $API_SERVICE"
+docker service update --detach=false --with-registry-auth \
+  --image "$API_DIGEST" "$API_SERVICE"
+
+# `service update` pode retornar 0 mesmo quando o Swarm faz rollback
+UPDATE_STATE="$(docker service inspect "$API_SERVICE" \
+  --format '{{if .UpdateStatus}}{{.UpdateStatus.State}}{{end}}')"
+RUNNING_IMAGE="$(docker service inspect "$API_SERVICE" \
+  --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}')"
+
+if [[ "$RUNNING_IMAGE" != *"${API_DIGEST##*@}" ]] ||
+  [[ -n "$UPDATE_STATE" && "$UPDATE_STATE" != "completed" ]]; then
+  echo "ERRO: deploy nao aplicado (estado: $UPDATE_STATE, imagem: $RUNNING_IMAGE)." >&2
+  docker service ps "$API_SERVICE" --no-trunc | head -n 10 >&2
+  exit 1
+fi
+
+echo "==> Deploy $VERSION concluido."
