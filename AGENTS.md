@@ -2,9 +2,9 @@
 
 ## 1. Visão Geral
 
-- **Linguagem:** TypeScript (target ES2021, `strictNullChecks`/`noImplicitAny` desligados — ver `tsconfig.json`)
-- **Runtime:** Node.js 20+
-- **Framework principal:** NestJS 11 (Express 5), build via `@swc/core` (`nest-cli.json` builder: `swc`)
+- **Linguagem:** TypeScript 6 (target ES2023, `module: nodenext` emitindo CommonJS, `strict` desligado — ver `tsconfig.json`)
+- **Runtime:** Node.js 26 no CI e em produção; mínimo 24.9 para desenvolver (o Nest 12 é só ESM, e o Jest só o carrega a partir dessa versão)
+- **Framework principal:** NestJS 12 (Express 5), build via `@swc/core` (`nest-cli.json` builder: `swc`)
 - **Persistência:** PostgreSQL via driver `pg` puro (**sem ORM**). Migrations com `dbmate` (`migrations/`)
 - **Auth:** JWT (`@nestjs/jwt`) com guard global + decorator `@Public()`
 - **Testes:** Jest (unitário, `@swc/jest`) + Jest/ts-jest (e2e)
@@ -72,7 +72,7 @@ Regras observadas:
 - Entidades de domínio "ricas" (quando existem) têm construtor **privado**, factories estáticos `getInstance()`/`fromData()`, e só expõem getters/poucos setters (`src/transactions/entities/transaction.entity.ts`, `src/billings/entities/billing.entity.ts`, `src/products/entities/product.entity.ts`). Nunca exponha campos públicos mutáveis nessas entidades.
 
 ### Imports e dependências
-- Imports internos usam alias `src/...` (baseUrl `./`), ex.: `import { PostgresService } from 'src/postgres/postgres.service'`. Dentro do próprio módulo, prefira relativo (`../ports/billint-table.interface`).
+- Imports internos usam alias `src/...` (`paths` no `tsconfig.json`), ex.: `import { PostgresService } from 'src/postgres/postgres.service'`. Dentro do próprio módulo, prefira relativo (`../ports/billint-table.interface`).
 - Providers com múltiplas implementações são registrados por token no `@Module` (`{ provide: TOKEN, useClass: Impl }`) e injetados com `@Inject(TOKEN)` — nunca injete a classe concreta de um repositório/adapter diretamente quando um token existir.
 
 ### Validação
@@ -183,7 +183,7 @@ Siga o padrão de `new-sale.service.ts`/`billing.facade.ts` para a orquestraçã
 
 ## 8. Estratégia de Testes
 
-- **Unitário:** Jest + `@swc/jest`, arquivos `*.spec.ts` colocados ao lado do código-fonte em `src/`. `rootDir: src`, `testRegex: .*\.spec\.ts$` (config em `package.json`). Rodar com `npm run test`.
+- **Unitário:** Jest + `@swc/jest`, arquivos `*.spec.ts` colocados ao lado do código-fonte em `src/`. `rootDir: src`, `testRegex: .*\.spec\.ts$` (config em `package.json`). Rodar com `npm run test`, não com `npx jest`: o script passa `--experimental-vm-modules`, exigido pelo Nest 12.
 - **E2E:** Jest + `ts-jest`, config em `test/jest-e2e.json`, arquivos `*.e2e-spec.ts` em `test/`. Hoje só existe o boilerplate `app.e2e-spec.ts` — **não determinado com confiança** que haja cobertura e2e real das features de negócio. Rodar com `npm run test:e2e`.
 - **Cobertura:** `npm run test:cov` gera relatório em `coverage/`.
 - Não há setup de banco de dados de teste dedicado nem fixtures/factories identificados no repositório — os poucos specs existentes não tocam o banco real (instanciam o service sem mocks e só checam `toBeDefined()`, ver anti-padrão na seção 6). Ao escrever testes reais, mockar `PostgresService` diretamente (não há helper de mock pronto no repositório — criar um simples `{ query: jest.fn() }` é consistente com o estilo do projeto).

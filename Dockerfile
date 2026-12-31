@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ===== BUILD =====
-FROM node:24-slim AS builder
+FROM node:26-slim AS builder
 
 WORKDIR /app
 
@@ -16,7 +16,7 @@ RUN npm run build
 RUN npm prune --omit=dev
 
 # ===== RUNTIME =====
-FROM gcr.io/distroless/nodejs24-debian13:nonroot AS runner
+FROM gcr.io/distroless/nodejs26-debian13:nonroot AS runner
 
 WORKDIR /app
 
