@@ -9,5 +9,7 @@ export default class OutputSaleDto {
     readonly updatedAt: Date,
     readonly payedAt?: Date,
     readonly purchasedAt?: Date,
+    // Fatura a que a venda esta vinculada; venda vinculada so pode ser estornada, nao excluida
+    readonly billingId: string | null = null,
   ) {}
 }

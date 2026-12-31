@@ -62,4 +62,41 @@ describe('SalesService', () => {
       ['sale'],
     );
   });
+
+  describe('billing link', () => {
+    const linked = { id: 'a', account_id: 'account', billing_id: 'billing' };
+    const unlinked = { id: 'b', account_id: 'account', billing_id: null };
+
+    it('returns in the list which billing each sale is linked to', async () => {
+      const pg = {
+        query: jest
+          .fn()
+          .mockResolvedValueOnce([linked, unlinked])
+          .mockResolvedValueOnce([{ count: '2' }]),
+      };
+      const { data } = await new SalesService(
+        pg as never,
+        logger as never,
+      ).findAll({ accountId: 'account', page: 1, perPage: 10 } as never);
+
+      expect(pg.query.mock.calls[0][0]).toContain('billing_items.billing_id');
+      expect(data.map(({ id, billingId }) => ({ id, billingId }))).toEqual([
+        { id: 'a', billingId: 'billing' },
+        { id: 'b', billingId: null },
+      ]);
+    });
+
+    it.each([
+      [linked, 'billing'],
+      [unlinked, null],
+    ])('returns the billing link of a single sale', async (row, expected) => {
+      const pg = { query: jest.fn().mockResolvedValueOnce([row]) };
+      const sale = await new SalesService(pg as never, logger as never).findOne(
+        { id: row.id, accountId: 'account' },
+      );
+
+      expect(pg.query.mock.calls[0][0]).toContain('billing_items.billing_id');
+      expect(sale.billingId).toBe(expected);
+    });
+  });
 });

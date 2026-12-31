@@ -151,6 +151,7 @@ describe('NewSaleService', () => {
         description: 'Sale',
         created_at: new Date(),
         updated_at: new Date(),
+        billing_id: 'billing-id',
         purchased_at: new Date('2026-08-29T12:00:00Z'),
       },
     ]);
@@ -172,7 +173,9 @@ describe('NewSaleService', () => {
       clientName: 'Client Name',
       paymentMethod: 'TO_RECEIVE',
       amount: 20,
+      billingId: 'billing-id',
     });
+    expect(postgresService.query.mock.calls[0][0]).toContain('bi.billing_id');
     expect(postgresService.query.mock.calls[0][1]).toEqual([
       'transaction-id',
       'account-id',
@@ -214,6 +217,7 @@ describe('NewSaleService', () => {
         clientName: 'Client Name',
         paymentMethod: 'PIX',
         amount: 20,
+        billingId: null,
       }),
     );
     expect(logger.error).toHaveBeenCalledWith(

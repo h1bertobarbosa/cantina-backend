@@ -21,6 +21,7 @@ export interface TransactionTable {
   updated_at: Date;
   payed_at: Date;
   purchased_at?: Date;
+  billing_id?: string | null;
 }
 export default class PgTransactionsRepository
   implements TransactionsRepository
