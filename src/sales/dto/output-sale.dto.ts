@@ -1,3 +1,5 @@
+import { TransactionTable } from 'src/transactions/repository/pg-transactions.repository';
+
 export default class OutputSaleDto {
   constructor(
     readonly id: string,
@@ -11,5 +13,26 @@ export default class OutputSaleDto {
     readonly purchasedAt?: Date,
     // Fatura a que a venda esta vinculada; venda vinculada so pode ser estornada, nao excluida
     readonly billingId: string | null = null,
+    // O lancamento e o estorno de outro
+    readonly isReversal: boolean = false,
+    // O lancamento foi estornado por outro
+    readonly isReversed: boolean = false,
   ) {}
+
+  static fromTable(row: TransactionTable): OutputSaleDto {
+    return new OutputSaleDto(
+      row.id,
+      row.client_name,
+      row.description,
+      row.payment_method,
+      row.amount,
+      row.created_at,
+      row.updated_at,
+      row.payed_at,
+      row.purchased_at,
+      row.billing_id,
+      row.is_reversal,
+      row.is_reversed,
+    );
+  }
 }

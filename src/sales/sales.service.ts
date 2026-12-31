@@ -22,6 +22,10 @@ const SALES_ORDER_BY_COLUMNS: Record<string, string> = {
   purchased_at: 'COALESCE(billing_items.purchased_at, transactions.created_at)',
 };
 
+const SALE_COLUMNS = `transactions.*, billing_items.purchased_at, billing_items.billing_id,
+  billing_items.reversal_of_item_id IS NOT NULL AS is_reversal,
+  EXISTS (SELECT 1 FROM billing_items reversals WHERE reversals.reversal_of_item_id = billing_items.id) AS is_reversed`;
+
 export interface InputGetById {
   id: string;
   accountId: string;
@@ -91,7 +95,7 @@ export class SalesService {
     queryParts.push(`LIMIT ${perPage}`);
     queryParts.push(`OFFSET ${(page - 1) * perPage}`);
     const finalQuery = queryParts.join(' ');
-    const queryTransactions = `SELECT transactions.*, billing_items.purchased_at, billing_items.billing_id FROM ${finalQuery}`;
+    const queryTransactions = `SELECT ${SALE_COLUMNS} FROM ${finalQuery}`;
     const countTransactions = `SELECT COUNT(DISTINCT transactions.id) FROM ${finalQueryCount}`;
     const [transactions, row] = await Promise.all([
       this.postgresService.query<TransactionTable>(
@@ -104,20 +108,8 @@ export class SalesService {
       ),
     ]);
     return {
-      data: transactions.map(
-        (transaction) =>
-          new OutputSaleDto(
-            transaction.id,
-            transaction.client_name,
-            transaction.description,
-            transaction.payment_method,
-            transaction.amount,
-            transaction.created_at,
-            transaction.updated_at,
-            transaction.payed_at,
-            transaction.purchased_at,
-            transaction.billing_id,
-          ),
+      data: transactions.map((transaction) =>
+        OutputSaleDto.fromTable(transaction),
       ),
       meta: {
         page,
@@ -129,7 +121,7 @@ export class SalesService {
 
   async findOne({ id, accountId }: InputGetById) {
     const [transaction] = await this.postgresService.query<TransactionTable>(
-      `SELECT transactions.*, billing_items.purchased_at, billing_items.billing_id
+      `SELECT ${SALE_COLUMNS}
        FROM transactions
        LEFT JOIN billing_items ON transactions.id = billing_items.transaction_id
        WHERE transactions.id = $1`,
@@ -138,18 +130,7 @@ export class SalesService {
     if (!transaction || transaction.account_id !== accountId) {
       throw new NotFoundException('Transaction not found');
     }
-    return new OutputSaleDto(
-      transaction.id,
-      transaction.client_name,
-      transaction.description,
-      transaction.payment_method,
-      transaction.amount,
-      transaction.created_at,
-      transaction.updated_at,
-      transaction.payed_at,
-      transaction.purchased_at,
-      transaction.billing_id,
-    );
+    return OutputSaleDto.fromTable(transaction);
   }
 
   async remove({ id, accountId }: InputGetById) {
