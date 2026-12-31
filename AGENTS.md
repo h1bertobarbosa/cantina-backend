@@ -18,12 +18,12 @@ Resumo: cada feature é um `NestModule` próprio (controller + service + DTOs + 
 
 | Caminho | Responsabilidade |
 | --- | --- |
-| `src/main.ts` | Bootstrap: CORS (`CORS_ORIGIN`), `ValidationPipe` global, `HttpExceptionFilter` global, encerramento em `SIGTERM`, Swagger em `/swagger` (desligado em produção, salvo `SWAGGER_ENABLED=true`) |
+| `src/main.ts` | Bootstrap: IP real do cliente (`trust proxy` de um salto; revisar se outro proxy entrar na frente), CORS (`CORS_ORIGIN`), `ValidationPipe` global, `HttpExceptionFilter` global, encerramento em `SIGTERM`, Swagger em `/swagger` (desligado em produção, salvo `SWAGGER_ENABLED=true`) |
 | `src/app.controller.ts` | `GET /healthcheck`, público: status e versão. A versão é a tag do deploy (`APP_VERSION`, gravada na imagem por `deploy.yml` e `Dockerfile`) ou `dev` |
 | `src/app.module.ts` | Módulo raiz — registra `ConfigModule`, `PostgresModule.forRootAsync`, e todos os módulos de feature |
 | `src/config/` | `env.validation.ts` (variáveis de ambiente validadas na inicialização; variável nova entra aqui e no `.env.example`) e `http.config.ts` (CORS e Swagger) |
 | `src/postgres/` | `PostgresModule` (global, `forRootAsync()`) e `PostgresService`: `query<T>(sql, params)`, `withTransaction(operation)` e `getClient()` — único ponto de acesso ao Postgres |
-| `src/signin/` | Login (limite de tentativas via `@nestjs/throttler`) e sessões (`sessions.service.ts`, tabela `user_sessions`): token de acesso JWT curto (`JWT_EXPIRES_IN`, 15 min) e refresh token de 7 dias em cookie `HttpOnly`, trocado a cada `POST /auth/refresh`. `POST /auth/logout` encerra a sessão, `AuthGuard` global (`APP_GUARD`), `@Public()`, `@User()` decorator |
+| `src/signin/` | Login (limite por IP e por IP + e-mail via `@nestjs/throttler`, contado na tabela `rate_limits` para valer entre as réplicas) e sessões (`sessions.service.ts`, tabela `user_sessions`): token de acesso JWT curto (`JWT_EXPIRES_IN`, 15 min) e refresh token de 7 dias em cookie `HttpOnly`, trocado a cada `POST /auth/refresh`. `POST /auth/logout` encerra a sessão, `AuthGuard` global (`APP_GUARD`), `@Public()`, `@User()` decorator |
 | `src/signup/` | Cadastro de conta+usuário, em transação e só com convite. O auditor gera os convites (`signup-invites.*`, tabela `signup_invites`): cada um libera um cadastro, vale 7 dias e só o hash do código é guardado. O e-mail é único em todo o sistema (`users_email_lower_idx`), e a violação responde 409 |
 | `src/users/`, `src/clients/`, `src/products/` | CRUD por feature, SQL inline no service, DTOs de input/output |
 | `src/sales/` | Registro de vendas (`new-sale.service.ts`) e leitura/listagem/remoção (`sales.service.ts`) |
