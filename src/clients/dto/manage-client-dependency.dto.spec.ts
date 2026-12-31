@@ -2,8 +2,8 @@ import { validate } from 'class-validator';
 import { ManageClientDependencyDto } from './manage-client-dependency.dto';
 
 describe('ManageClientDependencyDto', () => {
-  it.each([undefined, '', '   '])(
-    'rejects an empty dependent client id: %p',
+  it.each([undefined, '', '   ', 'abc'])(
+    'rejects an empty or malformed dependent client id: %p',
     async (dependentClientId) => {
       const dto = new ManageClientDependencyDto();
       dto.dependentClientId = dependentClientId;
@@ -14,9 +14,9 @@ describe('ManageClientDependencyDto', () => {
     },
   );
 
-  it('accepts a non-empty dependent client id', async () => {
+  it('accepts a valid dependent client id', async () => {
     const dto = new ManageClientDependencyDto();
-    dto.dependentClientId = 'dependent-id';
+    dto.dependentClientId = '01a2c974-9ef4-755c-94f8-b403e15b9ada';
 
     await expect(validate(dto)).resolves.toEqual([]);
   });

@@ -18,28 +18,46 @@ export class DashboardService {
   async getTotalSales(filter: QueryTotalSaleDto): Promise<{ total: number }> {
     const { accountId, paymentMethod, startDate, endDate } = filter;
     const queryParams: (string | number | Date)[] = [accountId];
-    const queryParts: string[] = [`WHERE account_id = $${queryParams.length}`];
+    const queryParts: string[] = [
+      `WHERE transactions.account_id = $${queryParams.length}`,
+    ];
     if (paymentMethod) {
-      queryParts.push(`AND payment_method = $${queryParams.length + 1}`);
+      queryParts.push(
+        `AND transactions.payment_method = $${queryParams.length + 1}`,
+      );
       queryParams.push(paymentMethod);
     }
     if (startDate) {
-      queryParts.push(`AND created_at >= $${queryParams.length + 1}`);
+      queryParts.push(
+        `AND transactions.created_at >= $${queryParams.length + 1}`,
+      );
       queryParams.push(`${startDate} 00:00:00`);
     }
     if (endDate) {
-      queryParts.push(`AND created_at <= $${queryParams.length + 1}`);
+      queryParts.push(
+        `AND transactions.created_at <= $${queryParams.length + 1}`,
+      );
       queryParams.push(`${endDate} 23:59:59`);
     }
     const finalQuery = queryParts.join(' ');
-    const queryTotal = `SELECT sum(amount * quantity) as total FROM transactions ${finalQuery}`;
+    // amount ja e o total da venda (preco x quantidade)
+    const queryTotal = `
+      SELECT COALESCE(SUM(transactions.amount), 0) AS total
+      FROM transactions
+      LEFT JOIN billing_items ON billing_items.transaction_id = transactions.id
+      ${finalQuery}
+        AND billing_items.reversal_of_item_id IS NULL
+        AND NOT EXISTS (SELECT 1 FROM billing_items reversals WHERE reversals.reversal_of_item_id = billing_items.id)
+        AND transactions.product_id IS NOT NULL
+        AND (billing_items.type = 'DEBIT' OR billing_items.id IS NULL)
+    `;
     const row = await this.postgresService.query<{ total: number }>(
       queryTotal,
       queryParams,
     );
 
     return {
-      total: Number(row[0].total) ?? 0,
+      total: Number(row[0].total),
     };
   }
 

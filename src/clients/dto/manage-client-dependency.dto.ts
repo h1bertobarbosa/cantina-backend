@@ -1,10 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, Matches } from 'class-validator';
+import { IsUUID } from 'class-validator';
 
 export class ManageClientDependencyDto {
   @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
-  @Matches(/\S/, { message: 'dependentClientId should not be empty' })
+  @IsUUID()
   dependentClientId: string;
 }

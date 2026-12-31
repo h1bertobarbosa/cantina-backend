@@ -5,6 +5,7 @@ import {
   Body,
   Patch,
   Param,
+  ParseUUIDPipe,
   Delete,
   Put,
   Query,
@@ -43,7 +44,10 @@ export class UsersController {
   }
 
   @Get(':id')
-  async findOne(@Param('id') id: string, @User() user: UserSession) {
+  async findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @User() user: UserSession,
+  ) {
     return this.usersService.findOne({
       id,
       accountId: user.accountId,
@@ -52,7 +56,7 @@ export class UsersController {
 
   @Put(':id')
   async update(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() updateUserDto: UpdateUserDto,
     @User() user: UserSession,
   ) {
@@ -65,7 +69,7 @@ export class UsersController {
 
   @Patch(':id/change-password')
   async updatePassword(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() updateUserDto: UpdatePasswordUserDto,
     @User() user: UserSession,
   ) {
@@ -77,7 +81,10 @@ export class UsersController {
   }
 
   @Delete(':id')
-  async remove(@Param('id') id: string, @User() user: UserSession) {
+  async remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @User() user: UserSession,
+  ) {
     await this.usersService.remove({
       id,
       accountId: user.accountId,

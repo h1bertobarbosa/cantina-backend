@@ -1,8 +1,8 @@
-import { Injectable, Inject } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Injectable, Inject, OnApplicationShutdown } from '@nestjs/common';
+import { Pool, PoolClient } from 'pg';
 
 @Injectable()
-export class PostgresService {
+export class PostgresService implements OnApplicationShutdown {
   constructor(@Inject('PG_POOL') private readonly pool: Pool) {}
 
   async query<T = unknown>(
@@ -20,5 +20,30 @@ export class PostgresService {
 
   async getClient() {
     return this.pool.connect();
+  }
+
+  async withTransaction<T>(
+    operation: (client: PoolClient) => Promise<T>,
+  ): Promise<T> {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await operation(client);
+      await client.query('COMMIT');
+      client.release();
+      return result;
+    } catch (error) {
+      // Se nem o ROLLBACK funcionar, a conexao e descartada do pool
+      const rollbackError = await client.query('ROLLBACK').then(
+        () => undefined,
+        (failure: Error) => failure,
+      );
+      client.release(rollbackError);
+      throw error;
+    }
+  }
+
+  async onApplicationShutdown() {
+    await this.pool.end();
   }
 }

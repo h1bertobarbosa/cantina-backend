@@ -4,7 +4,8 @@ import { TransactionPaymentMethodEnum } from '../value-objects/transaction-payme
 
 describe('PgTransactionsRepository', () => {
   let repository: PgTransactionsRepository;
-  let postgresService: { query: jest.Mock };
+  let client: { query: jest.Mock };
+  let postgresService: { withTransaction: jest.Mock };
   let guidProvider: { generate: jest.Mock };
 
   const tableRow = {
@@ -23,7 +24,10 @@ describe('PgTransactionsRepository', () => {
   };
 
   beforeEach(() => {
-    postgresService = { query: jest.fn() };
+    client = { query: jest.fn().mockResolvedValue({ rows: [tableRow] }) };
+    postgresService = {
+      withTransaction: jest.fn((operation) => operation(client)),
+    };
     guidProvider = { generate: jest.fn().mockReturnValue('generated-id') };
     repository = new PgTransactionsRepository(
       postgresService as any,
@@ -31,10 +35,8 @@ describe('PgTransactionsRepository', () => {
     );
   });
 
-  describe('save', () => {
+  describe('saveAll', () => {
     it('inserts with a guid-generated id and the transaction account_id', async () => {
-      postgresService.query.mockResolvedValue([tableRow]);
-
       const transaction = Transaction.fromData({
         accountId: 'account-1',
         clientId: 'client-1',
@@ -46,10 +48,10 @@ describe('PgTransactionsRepository', () => {
         quantity: 2,
       });
 
-      await repository.save(transaction);
+      await repository.saveAll([transaction]);
 
-      expect(postgresService.query).toHaveBeenCalledTimes(1);
-      const [sql, params] = postgresService.query.mock.calls[0];
+      expect(client.query).toHaveBeenCalledTimes(1);
+      const [sql, params] = client.query.mock.calls[0];
       expect(sql).toContain('INSERT INTO transactions');
       expect(params[0]).toBe('generated-id');
       expect(params[1]).toBe('account-1');
@@ -57,9 +59,7 @@ describe('PgTransactionsRepository', () => {
     });
 
     it('returns a Transaction built from the persisted row', async () => {
-      postgresService.query.mockResolvedValue([tableRow]);
-
-      const saved = await repository.save(
+      const [saved] = await repository.saveAll([
         Transaction.fromData({
           accountId: 'account-1',
           clientId: 'client-1',
@@ -69,7 +69,7 @@ describe('PgTransactionsRepository', () => {
           amount: 700,
           quantity: 2,
         }),
-      );
+      ]);
 
       expect(saved.getId()).toBe('tx-1');
       expect(saved.getAccountId()).toBe('account-1');
@@ -79,9 +79,7 @@ describe('PgTransactionsRepository', () => {
     });
 
     it('always writes with parameterized values', async () => {
-      postgresService.query.mockResolvedValue([tableRow]);
-
-      await repository.save(
+      await repository.saveAll([
         Transaction.fromData({
           accountId: 'account-1',
           clientId: 'client-1',
@@ -91,10 +89,25 @@ describe('PgTransactionsRepository', () => {
           amount: 10,
           quantity: 1,
         }),
+      ]);
+
+      const [, params] = client.query.mock.calls[0];
+      expect(params).toContain("Maria'); DROP TABLE transactions;--");
+    });
+
+    it('stops at the first failure inside a single transaction', async () => {
+      const failure = new Error('insert failed');
+      client.query
+        .mockResolvedValueOnce({ rows: [tableRow] })
+        .mockRejectedValueOnce(failure);
+      const item = Transaction.getInstance(tableRow);
+
+      await expect(repository.saveAll([item, item, item])).rejects.toBe(
+        failure,
       );
 
-      const [, params] = postgresService.query.mock.calls[0];
-      expect(params).toContain("Maria'); DROP TABLE transactions;--");
+      expect(postgresService.withTransaction).toHaveBeenCalledTimes(1);
+      expect(client.query).toHaveBeenCalledTimes(2);
     });
   });
 });

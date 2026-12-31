@@ -107,11 +107,7 @@ export class NewSaleService {
         quantity,
       });
     });
-    const created = await Promise.all(
-      transactions.map((transaction) =>
-        this.transactionRepository.save(transaction),
-      ),
-    );
+    const created = await this.transactionRepository.saveAll(transactions);
     const first = created[0];
     const output = new OutputSaleDto(
       first.getId(),

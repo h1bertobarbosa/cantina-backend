@@ -5,6 +5,7 @@ import {
   Body,
   Patch,
   Param,
+  ParseUUIDPipe,
   Delete,
   Query,
   HttpCode,
@@ -46,14 +47,17 @@ export class ProductsController {
   }
 
   @Get(':id')
-  async findOne(@User() user: UserSession, @Param('id') id: string) {
+  async findOne(
+    @User() user: UserSession,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.productsService.findOne({ id, accountId: user.accountId });
   }
 
   @Patch(':id')
   async update(
     @User() user: UserSession,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() updateProductDto: UpdateProductDto,
   ) {
     return this.productsService.update({
@@ -65,7 +69,10 @@ export class ProductsController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@User() user: UserSession, @Param('id') id: string) {
+  async remove(
+    @User() user: UserSession,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     await this.productsService.remove({ id, accountId: user.accountId });
   }
 }
