@@ -7,6 +7,7 @@ export interface UsersTable {
   email: string;
   password: string;
   role: UserRole;
+  active: boolean;
   created_at: Date;
   updated_at: Date;
 }

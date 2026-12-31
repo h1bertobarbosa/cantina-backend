@@ -34,7 +34,7 @@ export class RolesGuard implements CanActivate {
 
     // O papel vem do banco, e nao do token, para que uma mudanca valha na hora
     const [current] = await this.postgresService.query<{ role: UserRole }>(
-      'SELECT role FROM users WHERE id = $1 AND account_id = $2',
+      'SELECT role FROM users WHERE id = $1 AND account_id = $2 AND active',
       [user.sub, user.accountId],
     );
     if (!current || !rule.roles.includes(current.role)) {

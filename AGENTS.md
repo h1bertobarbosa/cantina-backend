@@ -57,6 +57,7 @@ Regras observadas:
 - `@User() user: UserSession` (`src/signin/decorators/user.decorator.ts`) injeta o payload do JWT (`sub`, `sid`, `accountId`, `email`, `name`) em qualquer handler; o `accountId` do usuário autenticado é sempre repassado manualmente ao DTO/service — nunca confiar em `accountId` vindo do body/query do cliente.
 - Autenticação é global por padrão: `AuthGuard` é registrado como `APP_GUARD` dentro de `src/signin/signin.module.ts:24-25` (não em `app.module.ts`), então toda rota de qualquer módulo exige JWT válido a menos que marcada com `@Public()` (`src/signin/decorators/public.decorator.ts`).
 - Papéis (`users.role`): `operator`, `admin` e `auditor`. Restrinja rotas com `@Roles(...)` ou `@RolesOrSelf(...)` (`src/signin/decorators/roles.decorator.ts`); o `RolesGuard` global consulta o papel no banco, então nunca autorize pelo `role` do token, que serve só para a interface. O papel `auditor` só é atribuído por SQL.
+- Usuário inativo (`users.active = false`) não entra, não renova a sessão e não passa pelo `RolesGuard`. Desativar encerra as sessões dele.
 - Dependências entre módulos fluem de feature → `libs`/`postgres`/`logger`/`transactions` (import explícito do módulo). `transactions` é importado por `sales` e `billings` como dependência compartilhada — não crie import reverso (`transactions` não deve depender de `sales`/`billings`).
 
 ## 4. Convenções de Código

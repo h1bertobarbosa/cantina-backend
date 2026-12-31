@@ -12,6 +12,8 @@ export class OutputUserDto {
   @ApiProperty({ enum: USER_ROLES })
   readonly role: UserRole;
   @ApiProperty()
+  readonly active: boolean;
+  @ApiProperty()
   readonly createdAt: Date;
   @ApiProperty()
   readonly updatedAt: Date;
@@ -21,6 +23,7 @@ export class OutputUserDto {
     this.name = user.name;
     this.email = user.email;
     this.role = user.role;
+    this.active = user.active;
     this.createdAt = user.created_at;
     this.updatedAt = user.updated_at;
   }

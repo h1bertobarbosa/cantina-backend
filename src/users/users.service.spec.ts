@@ -81,6 +81,15 @@ describe('UsersService roles', () => {
         ),
     ],
     ['remove', () => service.remove({ ...target, currentUserId: 'admin-id' })],
+    [
+      'updateStatus',
+      () =>
+        service.updateStatus({
+          ...target,
+          currentUserId: 'admin-id',
+          active: false,
+        }),
+    ],
   ])('does not let others %s an auditor', async (_, change) => {
     await expect(change()).rejects.toBeInstanceOf(ForbiddenException);
     expect(query).toHaveBeenCalledTimes(1);
@@ -115,5 +124,61 @@ describe('UsersService password change', () => {
       expect.stringContaining('DELETE FROM user_sessions'),
       ['user-id', 'session-id'],
     );
+  });
+});
+
+describe('UsersService status', () => {
+  const input = {
+    id: 'user-id',
+    accountId: 'account-id',
+    currentUserId: 'admin-id',
+  };
+  const clientQuery = jest.fn();
+  const service = new UsersService(
+    {
+      query: jest.fn().mockResolvedValue([{ role: 'operator' }]),
+      withTransaction: (operation: (client: unknown) => unknown) =>
+        operation({ query: clientQuery }),
+    } as never,
+    { hash: jest.fn(), compare: jest.fn() },
+    { generate: jest.fn() },
+  );
+
+  beforeEach(() => clientQuery.mockReset());
+
+  it('ends every session when deactivating', async () => {
+    clientQuery.mockResolvedValue({ rows: [{ id: 'user-id', active: false }] });
+
+    const user = await service.updateStatus({ ...input, active: false });
+
+    expect(user.active).toBe(false);
+    expect(clientQuery).toHaveBeenLastCalledWith(
+      'DELETE FROM user_sessions WHERE user_id = $1',
+      ['user-id'],
+    );
+  });
+
+  it('only updates the user when activating', async () => {
+    clientQuery.mockResolvedValue({ rows: [{ id: 'user-id', active: true }] });
+
+    await service.updateStatus({ ...input, active: true });
+
+    expect(clientQuery).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not let users deactivate themselves', async () => {
+    await expect(
+      service.updateStatus({ ...input, id: 'admin-id', active: false }),
+    ).rejects.toThrow('próprio usuário');
+    expect(clientQuery).not.toHaveBeenCalled();
+  });
+
+  it('answers 404 for a user of another account', async () => {
+    clientQuery.mockResolvedValue({ rows: [] });
+
+    await expect(
+      service.updateStatus({ ...input, active: false }),
+    ).rejects.toThrow('Usuário não encontrado.');
+    expect(clientQuery).toHaveBeenCalledTimes(1);
   });
 });

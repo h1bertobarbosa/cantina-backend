@@ -9,6 +9,7 @@ describe('SigninService', () => {
     email: 'Ana@example.com',
     password: 'hash',
     role: 'admin',
+    active: true,
   };
   const credentials = { email: 'ana@example.com', password: 'Senha1234' };
   const tokens = { accessToken: 'access', refreshToken: 'refresh' };
@@ -41,6 +42,19 @@ describe('SigninService', () => {
       expect.stringContaining('lower(email) = lower($1)'),
       ['ana@example.com'],
     );
+  });
+
+  it('denies an inactive user, telling so only to who knows the password', async () => {
+    query.mockResolvedValue([{ ...user, active: false }]);
+    await expect(service.create(credentials)).rejects.toThrow(
+      'Usuário inativo',
+    );
+
+    compare.mockResolvedValueOnce(false);
+    await expect(service.create(credentials)).rejects.toThrow(
+      'E-mail ou senha inválidos.',
+    );
+    expect(open).not.toHaveBeenCalled();
   });
 
   it('answers the same error for an unknown e-mail and a wrong password', async () => {

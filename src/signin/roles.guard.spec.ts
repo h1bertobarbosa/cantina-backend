@@ -25,7 +25,13 @@ describe('RolesGuard', () => {
 
   beforeEach(() => query.mockReset());
 
-  const management = ['create', 'update', 'updatePassword', 'remove'];
+  const management = [
+    'create',
+    'update',
+    'updatePassword',
+    'updateStatus',
+    'remove',
+  ];
 
   it.each(management)('users.%s requires an administrator', async (method) => {
     query.mockResolvedValue([{ role: 'operator' }]);
