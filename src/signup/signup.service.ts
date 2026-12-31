@@ -1,7 +1,13 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+} from '@nestjs/common';
 import { CreateSignupDto } from './dto/create-signup.dto';
 import { OutputSignupDto } from './dto/output-signup.dto';
 import { PostgresService } from 'src/postgres/postgres.service';
+import { isUniqueViolation } from 'src/postgres/is-unique-violation';
 import {
   HASHING_PROVIDER,
   HashingProvider,
@@ -76,6 +82,9 @@ export class SignupService {
       };
     } catch (e) {
       await client.query('ROLLBACK');
+      if (isUniqueViolation(e, 'users_email_lower_idx')) {
+        throw new ConflictException('E-mail ja cadastrado.');
+      }
       throw e;
     } finally {
       client.release();

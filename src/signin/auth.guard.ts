@@ -35,6 +35,8 @@ export class AuthGuard implements CanActivate {
     try {
       const payload = await this.jwtService.verifyAsync(token, {
         secret: this.configService.get<string>('jwt.secret'),
+        // Recusa tambem os tokens antigos, emitidos sem data de expiracao
+        maxAge: this.configService.get<string>('jwt.expiresIn'),
       });
       // 💡 We're assigning the payload to the request object here
       // so that we can access it in our route handlers
