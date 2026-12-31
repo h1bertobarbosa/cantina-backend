@@ -1,8 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SalesService } from './sales.service';
+import { LOGGER } from 'src/logger/logger.const';
 import { PostgresService } from 'src/postgres/postgres.service';
 
 describe('SalesService', () => {
+  const logger = { log: jest.fn() };
   let service: SalesService;
 
   beforeEach(async () => {
@@ -10,6 +12,7 @@ describe('SalesService', () => {
       providers: [
         SalesService,
         { provide: PostgresService, useValue: { query: jest.fn() } },
+        { provide: LOGGER, useValue: logger },
       ],
     }).compile();
 
@@ -29,7 +32,7 @@ describe('SalesService', () => {
           .mockResolvedValueOnce([{ id: 'sale', account_id: 'account' }])
           .mockResolvedValueOnce([{ id: 'item', billing_id: 'billing', type }]),
       };
-      const service = new SalesService(pg as never);
+      const service = new SalesService(pg as never, logger as never);
       await expect(
         service.remove({ id: 'sale', accountId: 'account' }),
       ).rejects.toMatchObject({
@@ -50,7 +53,7 @@ describe('SalesService', () => {
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce([]),
     };
-    await new SalesService(pg as never).remove({
+    await new SalesService(pg as never, logger as never).remove({
       id: 'sale',
       accountId: 'account',
     });

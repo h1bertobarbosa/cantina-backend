@@ -404,42 +404,41 @@ export class ClientsService {
   }
 
   async findAllHistoryCharge(input: QueryHistoryChargeDto) {
-    try {
-      const whereParts = ['bh.account_id = $1'];
-      const params: (string | number)[] = [input.accountId];
+    const whereParts = ['bh.account_id = $1'];
+    const params: (string | number)[] = [input.accountId];
 
-      if (input.clientId) {
-        whereParts.push(`bh.client_id = $${params.length + 1}`);
-        params.push(input.clientId);
-      }
-      if (input.search) {
-        whereParts.push(`bh.description ILIKE $${params.length + 1}`);
-        params.push(`%${input.search}%`);
-      }
-      if (input.startDate) {
-        whereParts.push(`bh.ocurrency_date >= $${params.length + 1}`);
-        params.push(input.startDate);
-      }
-      if (input.endDate) {
-        whereParts.push(
-          `bh.ocurrency_date < ($${params.length + 1}::date + INTERVAL '1 day')`,
-        );
-        params.push(input.endDate);
-      }
+    if (input.clientId) {
+      whereParts.push(`bh.client_id = $${params.length + 1}`);
+      params.push(input.clientId);
+    }
+    if (input.search) {
+      whereParts.push(`bh.description ILIKE $${params.length + 1}`);
+      params.push(`%${input.search}%`);
+    }
+    if (input.startDate) {
+      whereParts.push(`bh.ocurrency_date >= $${params.length + 1}`);
+      params.push(input.startDate);
+    }
+    if (input.endDate) {
+      whereParts.push(
+        `bh.ocurrency_date < ($${params.length + 1}::date + INTERVAL '1 day')`,
+      );
+      params.push(input.endDate);
+    }
 
-      // Calculate parameter indexes for pagination
-      const limitIdx = params.length + 1;
-      const offsetIdx = params.length + 2;
+    // Calculate parameter indexes for pagination
+    const limitIdx = params.length + 1;
+    const offsetIdx = params.length + 2;
 
-      const whereClause = whereParts.join(' AND ');
-      const safeOrderBy =
-        CHARGE_HISTORY_ORDER_BY_COLUMNS[input.sortBy || 'created_at'] ||
-        CHARGE_HISTORY_ORDER_BY_COLUMNS.created_at;
-      const safeOrderDir =
-        input.orderDir?.toLowerCase() === 'asc' ? 'ASC' : 'DESC';
-      const orderClause = `${safeOrderBy} ${safeOrderDir}`;
+    const whereClause = whereParts.join(' AND ');
+    const safeOrderBy =
+      CHARGE_HISTORY_ORDER_BY_COLUMNS[input.sortBy || 'created_at'] ||
+      CHARGE_HISTORY_ORDER_BY_COLUMNS.created_at;
+    const safeOrderDir =
+      input.orderDir?.toLowerCase() === 'asc' ? 'ASC' : 'DESC';
+    const orderClause = `${safeOrderBy} ${safeOrderDir}`;
 
-      const query = `
+    const query = `
     SELECT bh.id, bh.description, bh.amount, bh.ocurrency_date AS created_at, c.id AS client_id, c.name AS client_name
     FROM billing_history bh
     JOIN clients c ON c.id = bh.client_id
@@ -447,40 +446,36 @@ export class ClientsService {
     ORDER BY ${orderClause}
     LIMIT $${limitIdx} OFFSET $${offsetIdx}
   `;
-      params.push(input.perPage, (input.page - 1) * input.perPage);
+    params.push(input.perPage, (input.page - 1) * input.perPage);
 
-      const countQuery = `
+    const countQuery = `
     SELECT COUNT(bh.*) FROM billing_history bh
     JOIN clients c ON c.id = bh.client_id
     WHERE ${whereClause}
   `;
-      const countParams = params.slice(0, params.length - 2);
+    const countParams = params.slice(0, params.length - 2);
 
-      const [charges, row] = await Promise.all([
-        this.postgresService.query(query, params),
-        this.postgresService.query(countQuery, countParams),
-      ]);
+    const [charges, row] = await Promise.all([
+      this.postgresService.query(query, params),
+      this.postgresService.query(countQuery, countParams),
+    ]);
 
-      return {
-        data: (charges as any).map((charge) => ({
-          id: charge.id,
-          description: charge.description,
-          amount: Number(charge.amount),
-          created_at: charge.created_at,
-          client: {
-            id: charge.client_id,
-            name: charge.client_name,
-          },
-        })),
-        meta: {
-          total: Number(row[0]['count']),
-          page: input.page,
-          perPage: input.perPage,
+    return {
+      data: (charges as any).map((charge) => ({
+        id: charge.id,
+        description: charge.description,
+        amount: Number(charge.amount),
+        created_at: charge.created_at,
+        client: {
+          id: charge.client_id,
+          name: charge.client_name,
         },
-      };
-    } catch (error) {
-      console.error(error);
-      throw error;
-    }
+      })),
+      meta: {
+        total: Number(row[0]['count']),
+        page: input.page,
+        perPage: input.perPage,
+      },
+    };
   }
 }

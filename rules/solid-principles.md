@@ -5,7 +5,7 @@ description: Guia de aplicação pragmática dos princípios SOLID neste reposit
 
 # SOLID — Guia de Aplicação Pragmática
 
-> **Nota de aderência ao repositório:** este projeto **não** segue Clean Architecture nem tem uma camada de repositório consistente (ver `AGENTS.md` seção 6 e 11). A maioria dos módulos (`users`, `products`, `clients`, `billings`) acessa o Postgres diretamente do service via `PostgresService`, sem interfaces de repositório. Só `transactions` tem uma camada de repositório completa (`TransactionsRepository`/`PgTransactionsRepository`), e `sales` tem uma versão parcial (`SalesRepository`, só `billingExists`). Os exemplos abaixo usam essa realidade como referência — **não** proponha introduzir Ports & Adapters em todos os módulos só por causa deste guia; isso criaria um terceiro padrão conflitante (ver `AGENTS.md` seção 6, "SQL inline duplicado").
+> **Nota de aderência ao repositório:** este projeto **não** segue Clean Architecture nem tem uma camada de repositório consistente (ver `AGENTS.md` seção 11). A maioria dos módulos (`users`, `products`, `clients`, `billings`) acessa o Postgres diretamente do service via `PostgresService`, sem interfaces de repositório. Só `transactions` tem uma camada de repositório completa (`TransactionsRepository`/`PgTransactionsRepository`). Os exemplos abaixo usam essa realidade como referência — **não** proponha introduzir Ports & Adapters em todos os módulos só por causa deste guia; isso criaria um terceiro padrão conflitante (ver `AGENTS.md` seção 11).
 
 SOLID é um conjunto de 5 princípios de design orientado a objetos que ajudam a manter o software mais fácil de entender, modificar, testar e evoluir. O objetivo **não é maximizar interfaces, classes ou abstrações** — é controlar acoplamento e o custo de mudanças futuras prováveis. Um CRUD simples não precisa de 8 camadas para ser "SOLID".
 
@@ -23,7 +23,7 @@ SOLID é um conjunto de 5 princípios de design orientado a objetos que ajudam a
 
 Uma classe/service não deveria acumular responsabilidades que mudam por motivos diferentes (regra de negócio, persistência, formatação de saída, logging, etc.).
 
-- **Sinal de alerta:** um service como `new-sale.service.ts` ou `billing.facade.ts` crescendo para também montar SQL de outras entidades (`getProduct`, `getClientName` reimplementados em vez de reusar `SalesRepository`), formatar resposta HTTP, ou gerar PDF/e-mail.
+- **Sinal de alerta:** um service como `new-sale.service.ts` ou `billing-ledger.service.ts` crescendo para também montar SQL de outras entidades (`getProduct`, `getClientName` reimplementados), formatar resposta HTTP, ou gerar PDF/e-mail.
 - **Faça:** extraia responsabilidades divergentes para colaboradores injetados (repositório, calculador, provider), como já ocorre com `GUID_PROVIDER`/`HASHING_PROVIDER` (`src/libs/`).
 - **Cuidado:** SRP não significa "um método por classe". Um `UsersService` com `create/findAll/findOne/update/remove` é uma única responsabilidade (gerenciar o ciclo de vida de `User`), não cinco.
 
@@ -46,7 +46,7 @@ Toda implementação de uma interface do repo (`*Repository`, `*Provider`) deve 
 
 Interfaces pequenas e específicas para cada consumidor, em vez de uma interface "gorda" com métodos que a maioria dos consumidores não usa.
 
-- **Aplicação direta:** ao estender `SalesRepository` (que hoje só tem `billingExists`) ou `TransactionsRepository`, adicione métodos pensando em quem consome — não crie um repositório genérico com `findAll/save/delete/exportToCsv/generateReport` todo de uma vez só porque "pode ser útil depois".
+- **Aplicação direta:** ao estender `TransactionsRepository`, adicione métodos pensando em quem consome — não crie um repositório genérico com `findAll/save/delete/exportToCsv/generateReport` todo de uma vez só porque "pode ser útil depois".
 - **Cuidado:** não fragmente ao extremo (uma interface por método). A divisão deve refletir consumidores reais distintos (ex.: leitura vs. escrita), não dogma.
 
 ### D — Dependency Inversion Principle
@@ -55,7 +55,7 @@ Regras de negócio importantes não devem depender diretamente de detalhes técn
 
 - **Já aplicado no repo:** todo acesso a banco passa por `PostgresService.query<T>(sql, params)` em vez de os services instanciarem o driver `pg` diretamente — isso já é uma forma de DIP (a regra de negócio depende de uma abstração interna, não do driver bruto).
 - **Aplicação mais forte, onde existe:** `transactions` depende de `TransactionsRepository` (interface via token DI), não de `PgTransactionsRepository` diretamente — é o padrão mais próximo do ideal no repo hoje.
-- **Não generalize sem alinhamento:** para `users`/`products`/`clients`/`billings`, o padrão dominante é SQL direto no service via `PostgresService` (ver `AGENTS.md` seção 6 e 11). Introduzir uma interface de repositório isolada nesses módulos sem decisão de time cria um terceiro padrão conflitante — não faça isso apenas para "seguir DIP".
+- **Não generalize sem alinhamento:** para `users`/`products`/`clients`/`billings`, o padrão dominante é SQL direto no service via `PostgresService` (ver `AGENTS.md` seção 11). Introduzir uma interface de repositório isolada nesses módulos sem decisão de time cria um terceiro padrão conflitante — não faça isso apenas para "seguir DIP".
 
 ## Como decidir na prática
 

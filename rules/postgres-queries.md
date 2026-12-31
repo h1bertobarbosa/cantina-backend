@@ -110,7 +110,7 @@ Use the construct that matches the question.
 
 Rules:
 
-- Use `exists` for existence checks — matches `src/sales/repository/adapter/pg-sale.repository.ts:18-29` (`billingExists`).
+- Use `exists` for existence checks — matches the dependency check in `remove` of `src/clients/clients.service.ts`.
 - Use `join` when the query needs columns from the joined table — matches `src/sales/sales.service.ts` (`transactions LEFT JOIN billing_items`).
 - Avoid large `in (...)` lists. For large sets, use `unnest`, temporary tables, or a proper join source.
 - Keep join predicates account-safe. Prefer joining on both `account_id` and entity IDs where tables are account-scoped.
@@ -179,7 +179,7 @@ This repo does not use explicit row locking (`SELECT ... FOR UPDATE`, `SKIP LOCK
 Rules:
 
 - When an operation writes to more than one table and both writes must succeed or fail together, wrap them in a real transaction using `PostgresService.getClient()` + `client.query('BEGIN')` / `COMMIT` / `ROLLBACK` in a `try/catch`, as done in `src/signup/signup.service.ts:32-66`.
-- **Known gap:** `src/sales/new-sale.service.ts` (creates a transaction row, then a billing row, then billing_items) and `src/billings/facades/billing.facade.ts` (pays a billing across multiple tables) currently issue independent `PostgresService.query()` calls with no transaction wrapping them. Treat this as a bug to fix when touching these files, not as the pattern to copy into new code.
+- Related writes go in one transaction: `PostgresService.withTransaction()` (see `src/transactions/repository/pg-transactions.repository.ts`).
 - If a future feature needs row-level locking (e.g. concurrent updates to the same billing balance), add `SELECT ... FOR UPDATE` inside an explicit transaction and document the lock order in the PR — there is no existing convention to follow yet.
 
 ## Idempotency and Uniqueness
@@ -188,7 +188,7 @@ Rules:
 
 Rules:
 
-- Prefer a database unique constraint/index over an in-memory or cache-only check when an operation must not be duplicated (e.g. a unique `(account_id, email)` constraint, already used for users — see `migrations/1723330426605_create-users-table.js:47`).
+- Prefer a database unique constraint/index over an in-memory or cache-only check when an operation must not be duplicated (e.g. a unique `(account_id, email)` constraint, already used for users — see `migrations/20240810225346_create-users-table.sql:47`).
 - If an idempotency-key mechanism is introduced later, persist the key with a unique constraint in Postgres rather than relying solely on an external cache.
 
 ## Index Design
