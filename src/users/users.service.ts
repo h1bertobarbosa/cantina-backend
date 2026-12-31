@@ -12,6 +12,7 @@ import {
   HASHING_PROVIDER,
   HashingProvider,
 } from 'src/libs/src/hashing/contract/hashing-provider.interface';
+import { UserSession } from 'src/signin/decorators/user.decorator';
 import { PostgresService } from 'src/postgres/postgres.service';
 import { isUniqueViolation } from 'src/postgres/is-unique-violation';
 import {
@@ -160,23 +161,26 @@ export class UsersService {
 
   async updatePassword(
     updateUserDto: UpdatePasswordUserDto,
-    currentUserId: string,
+    currentUser: Pick<UserSession, 'sub' | 'sid'>,
   ) {
-    await this.assertCanChange(
-      updateUserDto.id,
-      updateUserDto.accountId,
-      currentUserId,
-    );
+    const { id, accountId } = updateUserDto;
+    await this.assertCanChange(id, accountId, currentUser.sub);
 
-    const [user] = await this.postgresService.query<UsersTable>(
-      `UPDATE users SET password = $1, updated_at = $2 WHERE id = $3 AND account_id = $4 RETURNING *`,
-      [
-        await this.hashingProvider.hash(updateUserDto.password),
-        new Date(),
-        updateUserDto.id,
-        updateUserDto.accountId,
-      ],
-    );
+    const password = await this.hashingProvider.hash(updateUserDto.password);
+    const user = await this.postgresService.withTransaction(async (client) => {
+      const { rows } = await client.query<UsersTable>(
+        `UPDATE users SET password = $1, updated_at = $2 WHERE id = $3 AND account_id = $4 RETURNING *`,
+        [password, new Date(), id, accountId],
+      );
+      if (rows.length) {
+        // Quem troca a propria senha continua conectado so onde esta
+        await client.query(
+          'DELETE FROM user_sessions WHERE user_id = $1 AND id IS DISTINCT FROM $2',
+          [id, currentUser.sid ?? null],
+        );
+      }
+      return rows[0];
+    });
     if (!user || user.account_id !== updateUserDto.accountId) {
       throw new NotFoundException('Usuário não encontrado.');
     }

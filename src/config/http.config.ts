@@ -7,7 +7,8 @@ export default registerAs('http', () => {
     .filter(Boolean);
 
   return {
-    corsOrigin: origins.includes('*') ? '*' : origins,
+    // true devolve a origem de quem chamou: com cookie, o navegador recusa '*'
+    corsOrigin: origins.includes('*') ? true : origins,
     swaggerEnabled: process.env.SWAGGER_ENABLED
       ? process.env.SWAGGER_ENABLED === 'true'
       : process.env.NODE_ENV !== 'production',

@@ -22,7 +22,7 @@ Resumo: cada feature é um `NestModule` próprio (controller + service + DTOs + 
 | `src/app.module.ts` | Módulo raiz — registra `ConfigModule`, `PostgresModule.forRootAsync`, e todos os módulos de feature |
 | `src/config/` | `env.validation.ts` (variáveis de ambiente validadas na inicialização; variável nova entra aqui e no `.env.example`) e `http.config.ts` (CORS e Swagger) |
 | `src/postgres/` | `PostgresModule` (global, `forRootAsync()`) e `PostgresService`: `query<T>(sql, params)`, `withTransaction(operation)` e `getClient()` — único ponto de acesso ao Postgres |
-| `src/signin/` | Login (JWT com expiração em `JWT_EXPIRES_IN`, limite de tentativas via `@nestjs/throttler`), `AuthGuard` global (`APP_GUARD`), `@Public()`, `@User()` decorator |
+| `src/signin/` | Login (limite de tentativas via `@nestjs/throttler`) e sessões (`sessions.service.ts`, tabela `user_sessions`): token de acesso JWT curto (`JWT_EXPIRES_IN`, 15 min) e refresh token de 7 dias em cookie `HttpOnly`, trocado a cada `POST /auth/refresh`. `POST /auth/logout` encerra a sessão, `AuthGuard` global (`APP_GUARD`), `@Public()`, `@User()` decorator |
 | `src/signup/` | Cadastro de conta+usuário, em transação. O e-mail é único em todo o sistema (`users_email_lower_idx`), e a violação responde 409 |
 | `src/users/`, `src/clients/`, `src/products/` | CRUD por feature, SQL inline no service, DTOs de input/output |
 | `src/sales/` | Registro de vendas (`new-sale.service.ts`) e leitura/listagem/remoção (`sales.service.ts`) |
@@ -54,7 +54,7 @@ Controller → Service de orquestração (ex: NewSaleService) → *Repository (i
 Regras observadas:
 
 - **Multi-tenancy obrigatória:** toda entidade tem `account_id`. Toda query de leitura por `id` deve validar `row.account_id !== accountId` e lançar `NotFoundException` se divergir (ex.: `src/users/users.service.ts:106-115`, `src/sales/sales.service.ts:130-133`, `src/sales/new-sale.service.ts:196-205`). Nunca confie apenas no `WHERE account_id = $1` — o padrão do projeto é buscar por `id` e checar o `account_id` do resultado.
-- `@User() user: UserSession` (`src/signin/decorators/user.decorator.ts`) injeta o payload do JWT (`sub`, `accountId`, `email`, `name`) em qualquer handler; o `accountId` do usuário autenticado é sempre repassado manualmente ao DTO/service — nunca confiar em `accountId` vindo do body/query do cliente.
+- `@User() user: UserSession` (`src/signin/decorators/user.decorator.ts`) injeta o payload do JWT (`sub`, `sid`, `accountId`, `email`, `name`) em qualquer handler; o `accountId` do usuário autenticado é sempre repassado manualmente ao DTO/service — nunca confiar em `accountId` vindo do body/query do cliente.
 - Autenticação é global por padrão: `AuthGuard` é registrado como `APP_GUARD` dentro de `src/signin/signin.module.ts:24-25` (não em `app.module.ts`), então toda rota de qualquer módulo exige JWT válido a menos que marcada com `@Public()` (`src/signin/decorators/public.decorator.ts`).
 - Papéis (`users.role`): `operator`, `admin` e `auditor`. Restrinja rotas com `@Roles(...)` ou `@RolesOrSelf(...)` (`src/signin/decorators/roles.decorator.ts`); o `RolesGuard` global consulta o papel no banco, então nunca autorize pelo `role` do token, que serve só para a interface. O papel `auditor` só é atribuído por SQL.
 - Dependências entre módulos fluem de feature → `libs`/`postgres`/`logger`/`transactions` (import explícito do módulo). `transactions` é importado por `sales` e `billings` como dependência compartilhada — não crie import reverso (`transactions` não deve depender de `sales`/`billings`).

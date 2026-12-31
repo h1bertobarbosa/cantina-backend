@@ -9,10 +9,16 @@ import {
   Max,
   Min,
   MinLength,
+  NotEquals,
+  ValidateIf,
   validateSync,
 } from 'class-validator';
 
 export class EnvironmentVariables {
+  @IsOptional()
+  @IsString()
+  NODE_ENV?: string;
+
   @IsString()
   @IsNotEmpty()
   @MinLength(32)
@@ -47,9 +53,13 @@ export class EnvironmentVariables {
   @IsNotEmpty()
   PG_DB: string;
 
-  /** Origens aceitas, separadas por virgula. Sem valor, aceita qualquer uma. */
-  @IsOptional()
+  /**
+   * Origens aceitas, separadas por virgula. Obrigatoria em producao, porque a
+   * sessao usa cookie. Fora dela, sem valor aceita qualquer uma.
+   */
+  @ValidateIf(({ NODE_ENV }) => NODE_ENV === 'production')
   @IsString()
+  @NotEquals('*')
   CORS_ORIGIN?: string;
 
   @IsOptional()

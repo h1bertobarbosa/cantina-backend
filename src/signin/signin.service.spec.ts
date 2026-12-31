@@ -1,5 +1,4 @@
 import { UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { SigninService } from './signin.service';
 
 describe('SigninService', () => {
@@ -12,32 +11,27 @@ describe('SigninService', () => {
     role: 'admin',
   };
   const credentials = { email: 'ana@example.com', password: 'Senha1234' };
-  const jwtService = new JwtService({ secret: 'test-secret' });
+  const tokens = { accessToken: 'access', refreshToken: 'refresh' };
+  const open = jest.fn().mockResolvedValue(tokens);
   const query = jest.fn();
   const compare = jest.fn();
   const service = new SigninService(
     { query } as never,
     { hash: jest.fn(), compare },
-    jwtService,
+    { open } as never,
   );
 
   beforeEach(() => {
+    open.mockClear();
     query.mockReset().mockResolvedValue([user]);
     compare.mockReset().mockResolvedValue(true);
   });
 
-  it('issues a token with the user session and without the password', async () => {
-    const { accessToken } = await service.create(credentials);
+  it('opens a session when the password matches', async () => {
+    await expect(service.create(credentials)).resolves.toBe(tokens);
 
     expect(compare).toHaveBeenCalledWith('Senha1234', 'hash');
-    expect(await jwtService.verifyAsync(accessToken)).toEqual({
-      sub: 'user-id',
-      accountId: 'account-id',
-      email: 'Ana@example.com',
-      name: 'Ana',
-      role: 'admin',
-      iat: expect.any(Number),
-    });
+    expect(open).toHaveBeenCalledWith(user);
   });
 
   it('looks the e-mail up ignoring case', async () => {
@@ -57,5 +51,6 @@ describe('SigninService', () => {
 
     query.mockResolvedValueOnce([]);
     await expect(service.create(credentials)).rejects.toThrow(error);
+    expect(open).not.toHaveBeenCalled();
   });
 });

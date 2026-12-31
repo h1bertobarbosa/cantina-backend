@@ -5,6 +5,8 @@ import { JwtModule } from '@nestjs/jwt';
 import { LibsModule } from 'src/libs/libs.module';
 import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
+import { AuthController } from './auth.controller';
+import { SessionsService } from './sessions.service';
 import { AuthGuard } from './auth.guard';
 import { RolesGuard } from './roles.guard';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -22,9 +24,10 @@ import { signinThrottlerConfig } from './config/signin-throttler.config';
       inject: [ConfigService],
     }),
   ],
-  controllers: [SigninController],
+  controllers: [SigninController, AuthController],
   providers: [
     ...getPoviders(),
+    SessionsService,
     {
       provide: APP_GUARD,
       useClass: AuthGuard,
