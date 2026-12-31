@@ -89,9 +89,19 @@ if [[ "$STATE" != Complete* ]]; then
 fi
 docker service rm "$JOB"
 
+# O Swarm copia o env_file para o servico so no `docker stack deploy`. Sem
+# reaplicar aqui, uma variavel nova ou alterada no arquivo nao chegaria a API.
+# Uma variavel apagada do arquivo continua no servico: remova com --env-rm.
+ENV_ARGS=()
+while IFS= read -r line || [[ -n "$line" ]]; do
+  [[ "$line" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] || continue
+  ENV_ARGS+=(--env-add "$line")
+done <"$ENV_FILE"
+[[ ${#ENV_ARGS[@]} -gt 0 ]] || { echo "ERRO: $ENV_FILE sem variaveis." >&2; exit 1; }
+
 echo "==> Atualizando $API_SERVICE"
 docker service update --detach=false --with-registry-auth \
-  --image "$API_DIGEST" "$API_SERVICE"
+  "${ENV_ARGS[@]}" --image "$API_DIGEST" "$API_SERVICE"
 
 # `service update` pode retornar 0 mesmo quando o Swarm faz rollback, e retorna
 # antes do fim do periodo de monitoramento (estado ainda `updating`).
