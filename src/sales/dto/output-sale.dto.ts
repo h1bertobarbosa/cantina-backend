@@ -17,6 +17,8 @@ export default class OutputSaleDto {
     readonly isReversal: boolean = false,
     // O lancamento foi estornado por outro
     readonly isReversed: boolean = false,
+    // O lancamento e um pagamento recebido, e nao uma venda
+    readonly isPayment: boolean = false,
   ) {}
 
   static fromTable(row: TransactionTable): OutputSaleDto {
@@ -33,6 +35,7 @@ export default class OutputSaleDto {
       row.billing_id,
       row.is_reversal,
       row.is_reversed,
+      row.is_payment,
     );
   }
 }

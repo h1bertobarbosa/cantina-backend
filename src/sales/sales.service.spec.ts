@@ -144,4 +144,29 @@ describe('SalesService', () => {
       expect(pick(sale)).toEqual(expected[0]);
     });
   });
+
+  it('identifies payments in the list and in a single sale', async () => {
+    const payment = { id: 'p', account_id: 'account', is_payment: true };
+    const sale = { id: 's', account_id: 'account', is_payment: false };
+    const pg = {
+      query: jest
+        .fn()
+        .mockResolvedValueOnce([payment, sale])
+        .mockResolvedValueOnce([{ count: '2' }])
+        .mockResolvedValueOnce([payment]),
+    };
+    const service = new SalesService(pg as never, logger as never);
+
+    const { data } = await service.findAll({
+      accountId: 'account',
+      page: 1,
+      perPage: 10,
+    } as never);
+    const single = await service.findOne({ id: 'p', accountId: 'account' });
+
+    expect(pg.query.mock.calls[0][0]).toContain('AS is_payment');
+    expect(pg.query.mock.calls[2][0]).toContain('AS is_payment');
+    expect(data.map(({ isPayment }) => isPayment)).toEqual([true, false]);
+    expect(single.isPayment).toBe(true);
+  });
 });
