@@ -6,6 +6,7 @@ import { LibsModule } from 'src/libs/libs.module';
 import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from './auth.guard';
+import { RolesGuard } from './roles.guard';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { signinThrottlerConfig } from './config/signin-throttler.config';
 
@@ -27,6 +28,11 @@ import { signinThrottlerConfig } from './config/signin-throttler.config';
     {
       provide: APP_GUARD,
       useClass: AuthGuard,
+    },
+    // Depois do AuthGuard: depende do usuario autenticado
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
     },
   ],
   exports: [...getPoviders()],

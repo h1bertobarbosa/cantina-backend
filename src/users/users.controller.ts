@@ -15,6 +15,7 @@ import {
 import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { Roles, RolesOrSelf } from 'src/signin/decorators/roles.decorator';
 import { User, UserSession } from 'src/signin/decorators/user.decorator';
 import { QueryUserDto } from './dto/query-user.dto';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -27,6 +28,7 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Post()
+  @Roles('admin', 'auditor')
   async create(
     @User() user: UserSession,
     @Body() createUserDto: CreateUserDto,
@@ -55,32 +57,33 @@ export class UsersController {
   }
 
   @Put(':id')
+  @Roles('admin', 'auditor')
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateUserDto: UpdateUserDto,
     @User() user: UserSession,
   ) {
-    return this.usersService.update({
-      ...updateUserDto,
-      id,
-      accountId: user.accountId,
-    });
+    return this.usersService.update(
+      { ...updateUserDto, id, accountId: user.accountId },
+      user.sub,
+    );
   }
 
   @Patch(':id/change-password')
+  @RolesOrSelf('admin', 'auditor')
   async updatePassword(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateUserDto: UpdatePasswordUserDto,
     @User() user: UserSession,
   ) {
-    return this.usersService.updatePassword({
-      ...updateUserDto,
-      id,
-      accountId: user.accountId,
-    });
+    return this.usersService.updatePassword(
+      { ...updateUserDto, id, accountId: user.accountId },
+      user.sub,
+    );
   }
 
   @Delete(':id')
+  @Roles('admin', 'auditor')
   async remove(
     @Param('id', ParseUUIDPipe) id: string,
     @User() user: UserSession,

@@ -31,7 +31,7 @@ Resumo: cada feature é um `NestModule` próprio (controller + service + DTOs + 
 | `src/dashboard/` | Endpoints agregados (somas/consultas para relatórios) |
 | `src/libs/` | Providers cross-cutting injetáveis por interface: `GUID_PROVIDER` (UUIDv7) e `HASHING_PROVIDER` (bcrypt) |
 | `src/logger/` | `LOGGER` token → `PinoLogger` (`adapters/pino-logger.ts`, Pino; `pino-pretty` quando `NODE_ENV` não é `production`) — também é o logger do Nest via `app.useLogger` em `src/main.ts` |
-| `src/logs/` | Consulta de logs de auditoria (tabela `logs`): `GET /logs` (paginado e filtrável) e `GET /logs/accounts`, com SQL inline. Acesso restrito ao e-mail em `AUDIT_ALLOWED_EMAIL` (`logs.service.ts`, `ForbiddenException`) e **entre contas** — exceção à regra de multi-tenancy; não replicar em outros módulos. Não confundir com `src/logger/` |
+| `src/logs/` | Consulta de logs de auditoria (tabela `logs`): `GET /logs` (paginado e filtrável) e `GET /logs/accounts`, com SQL inline. Acesso restrito ao papel `auditor` (`@Roles`) e **entre contas** — exceção à regra de multi-tenancy; não replicar em outros módulos. Não confundir com `src/logger/` |
 | `src/filters/`, `src/exceptions/` | `HttpExceptionFilter` global e `ValidationException` (400, usada só no value object `TransactionPaymentMethod`) |
 | `migrations/` | Migrations `dbmate` (SQL puro), nomeadas `<timestamp de 14 dígitos>_<descrição-kebab>.sql` com blocos `-- migrate:up`/`-- migrate:down` |
 | `test/` | E2E Jest (`test/jest-e2e.json`) — hoje só `app.e2e-spec.ts`, que verifica o `/healthcheck` |
@@ -56,6 +56,7 @@ Regras observadas:
 - **Multi-tenancy obrigatória:** toda entidade tem `account_id`. Toda query de leitura por `id` deve validar `row.account_id !== accountId` e lançar `NotFoundException` se divergir (ex.: `src/users/users.service.ts:106-115`, `src/sales/sales.service.ts:130-133`, `src/sales/new-sale.service.ts:196-205`). Nunca confie apenas no `WHERE account_id = $1` — o padrão do projeto é buscar por `id` e checar o `account_id` do resultado.
 - `@User() user: UserSession` (`src/signin/decorators/user.decorator.ts`) injeta o payload do JWT (`sub`, `accountId`, `email`, `name`) em qualquer handler; o `accountId` do usuário autenticado é sempre repassado manualmente ao DTO/service — nunca confiar em `accountId` vindo do body/query do cliente.
 - Autenticação é global por padrão: `AuthGuard` é registrado como `APP_GUARD` dentro de `src/signin/signin.module.ts:24-25` (não em `app.module.ts`), então toda rota de qualquer módulo exige JWT válido a menos que marcada com `@Public()` (`src/signin/decorators/public.decorator.ts`).
+- Papéis (`users.role`): `operator`, `admin` e `auditor`. Restrinja rotas com `@Roles(...)` ou `@RolesOrSelf(...)` (`src/signin/decorators/roles.decorator.ts`); o `RolesGuard` global consulta o papel no banco, então nunca autorize pelo `role` do token, que serve só para a interface. O papel `auditor` só é atribuído por SQL.
 - Dependências entre módulos fluem de feature → `libs`/`postgres`/`logger`/`transactions` (import explícito do módulo). `transactions` é importado por `sales` e `billings` como dependência compartilhada — não crie import reverso (`transactions` não deve depender de `sales`/`billings`).
 
 ## 4. Convenções de Código

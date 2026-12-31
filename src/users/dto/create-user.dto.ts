@@ -1,10 +1,12 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEmail,
+  IsIn,
   IsOptional,
   IsString,
   IsStrongPassword,
 } from 'class-validator';
+import { ASSIGNABLE_ROLES, AssignableRole } from '../user-role';
 
 export class CreateUserDto {
   @IsString()
@@ -28,6 +30,10 @@ export class CreateUserDto {
     },
   )
   password: string;
+  @ApiPropertyOptional({ enum: ASSIGNABLE_ROLES, default: 'operator' })
+  @IsOptional()
+  @IsIn(ASSIGNABLE_ROLES)
+  role?: AssignableRole;
   @IsOptional()
   accountId: string;
 }

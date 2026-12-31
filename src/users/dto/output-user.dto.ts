@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { USER_ROLES, UserRole } from '../user-role';
 import { UsersTable } from '../ports/users-table.interface';
 
 export class OutputUserDto {
@@ -8,6 +9,8 @@ export class OutputUserDto {
   readonly name: string;
   @ApiProperty()
   readonly email: string;
+  @ApiProperty({ enum: USER_ROLES })
+  readonly role: UserRole;
   @ApiProperty()
   readonly createdAt: Date;
   @ApiProperty()
@@ -17,6 +20,7 @@ export class OutputUserDto {
     this.id = user.id;
     this.name = user.name;
     this.email = user.email;
+    this.role = user.role;
     this.createdAt = user.created_at;
     this.updatedAt = user.updated_at;
   }
