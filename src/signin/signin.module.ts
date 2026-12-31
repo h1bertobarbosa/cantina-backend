@@ -10,12 +10,20 @@ import { SessionsService } from './sessions.service';
 import { AuthGuard } from './auth.guard';
 import { RolesGuard } from './roles.guard';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { PostgresService } from 'src/postgres/postgres.service';
+import { PostgresThrottlerStorage } from './postgres-throttler.storage';
 import { signinThrottlerConfig } from './config/signin-throttler.config';
 
 @Module({
   imports: [
     LibsModule,
-    ThrottlerModule.forRoot(signinThrottlerConfig),
+    ThrottlerModule.forRootAsync({
+      inject: [PostgresService],
+      useFactory: (postgresService: PostgresService) => ({
+        ...signinThrottlerConfig,
+        storage: new PostgresThrottlerStorage(postgresService),
+      }),
+    }),
     JwtModule.registerAsync({
       useFactory: async (configService: ConfigService) => ({
         secret: configService.get<string>('jwt.secret'),

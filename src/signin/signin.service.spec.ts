@@ -18,7 +18,7 @@ describe('SigninService', () => {
   const compare = jest.fn();
   const service = new SigninService(
     { query } as never,
-    { hash: jest.fn(), compare },
+    { hash: async () => 'unknown-user-hash', compare },
     { open } as never,
   );
 
@@ -65,6 +65,8 @@ describe('SigninService', () => {
 
     query.mockResolvedValueOnce([]);
     await expect(service.create(credentials)).rejects.toThrow(error);
+    // Compara mesmo sem usuario, para que o tempo de resposta seja o mesmo
+    expect(compare).toHaveBeenLastCalledWith('Senha1234', 'unknown-user-hash');
     expect(open).not.toHaveBeenCalled();
   });
 });
