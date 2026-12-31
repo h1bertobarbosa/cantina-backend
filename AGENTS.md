@@ -19,6 +19,7 @@ Resumo: cada feature é um `NestModule` próprio (controller + service + DTOs + 
 | Caminho | Responsabilidade |
 | --- | --- |
 | `src/main.ts` | Bootstrap: CORS (`CORS_ORIGIN`), `ValidationPipe` global, `HttpExceptionFilter` global, encerramento em `SIGTERM`, Swagger em `/swagger` (desligado em produção, salvo `SWAGGER_ENABLED=true`) |
+| `src/app.controller.ts` | `GET /healthcheck`, público: status e versão. A versão é a tag do deploy (`APP_VERSION`, gravada na imagem por `deploy.yml` e `Dockerfile`) ou `dev` |
 | `src/app.module.ts` | Módulo raiz — registra `ConfigModule`, `PostgresModule.forRootAsync`, e todos os módulos de feature |
 | `src/config/` | `env.validation.ts` (variáveis de ambiente validadas na inicialização; variável nova entra aqui e no `.env.example`) e `http.config.ts` (CORS e Swagger) |
 | `src/postgres/` | `PostgresModule` (global, `forRootAsync()`) e `PostgresService`: `query<T>(sql, params)`, `withTransaction(operation)` e `getClient()` — único ponto de acesso ao Postgres |

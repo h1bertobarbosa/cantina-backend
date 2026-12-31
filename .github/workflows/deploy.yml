@@ -80,6 +80,8 @@ jobs:
           file: Dockerfile
           pull: true
           push: true
+          build-args: |
+            APP_VERSION=${{ github.ref_name }}
           tags: ${{ env.API_IMAGE }}:${{ github.ref_name }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha
