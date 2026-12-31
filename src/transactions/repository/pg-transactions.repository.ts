@@ -22,6 +22,8 @@ export interface TransactionTable {
   payed_at: Date;
   purchased_at?: Date;
   billing_id?: string | null;
+  is_reversal?: boolean;
+  is_reversed?: boolean;
 }
 export default class PgTransactionsRepository
   implements TransactionsRepository

@@ -99,4 +99,49 @@ describe('SalesService', () => {
       expect(sale.billingId).toBe(expected);
     });
   });
+
+  describe('reversals', () => {
+    const rows = [
+      { id: 'reversal', is_reversal: true, is_reversed: false },
+      { id: 'reversed', is_reversal: false, is_reversed: true },
+      { id: 'regular', is_reversal: false, is_reversed: false },
+    ].map((row) => ({ ...row, account_id: 'account' }));
+    const expected = [
+      { id: 'reversal', isReversal: true, isReversed: false },
+      { id: 'reversed', isReversal: false, isReversed: true },
+      { id: 'regular', isReversal: false, isReversed: false },
+    ];
+    const pick = ({ id, isReversal, isReversed }) => ({
+      id,
+      isReversal,
+      isReversed,
+    });
+
+    it('identifies reversals and reversed sales in the list', async () => {
+      const pg = {
+        query: jest
+          .fn()
+          .mockResolvedValueOnce(rows)
+          .mockResolvedValueOnce([{ count: '3' }]),
+      };
+      const { data } = await new SalesService(
+        pg as never,
+        logger as never,
+      ).findAll({ accountId: 'account', page: 1, perPage: 10 } as never);
+
+      expect(pg.query.mock.calls[0][0]).toContain('AS is_reversal');
+      expect(pg.query.mock.calls[0][0]).toContain('AS is_reversed');
+      expect(data.map(pick)).toEqual(expected);
+    });
+
+    it('identifies them in a single sale', async () => {
+      const pg = { query: jest.fn().mockResolvedValueOnce([rows[0]]) };
+      const sale = await new SalesService(pg as never, logger as never).findOne(
+        { id: 'reversal', accountId: 'account' },
+      );
+
+      expect(pg.query.mock.calls[0][0]).toContain('AS is_reversal');
+      expect(pick(sale)).toEqual(expected[0]);
+    });
+  });
 });
