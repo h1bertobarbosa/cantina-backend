@@ -19,6 +19,11 @@ export class EnvironmentVariables {
   @IsString()
   NODE_ENV?: string;
 
+  /** Tag do deploy, exibida em /healthcheck. Definida no build da imagem. */
+  @IsOptional()
+  @IsString()
+  APP_VERSION?: string;
+
   @IsString()
   @IsNotEmpty()
   @MinLength(32)

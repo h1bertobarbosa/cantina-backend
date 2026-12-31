@@ -21,6 +21,7 @@ describe('AppController (e2e)', () => {
     return request(app.getHttpServer())
       .get('/healthcheck')
       .expect(200)
-      .expect({ status: 'UP' });
+      .expect('Cache-Control', 'no-store')
+      .expect({ status: 'UP', version: 'dev' });
   });
 });

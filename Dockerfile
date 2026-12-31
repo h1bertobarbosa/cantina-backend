@@ -28,6 +28,10 @@ COPY --from=builder --chown=65532:65532 \
 
 ENV NODE_ENV=production
 
+# Tag exibida em /healthcheck (sem ela, aparece "dev")
+ARG APP_VERSION
+ENV APP_VERSION=${APP_VERSION}
+
 EXPOSE 3000
 
 CMD ["dist/main"]

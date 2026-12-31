@@ -1,15 +1,19 @@
+import { ConfigService } from '@nestjs/config';
 import { AppController } from './app.controller';
 
 describe('AppController', () => {
-  let controller: AppController;
+  it.each([
+    [{ APP_VERSION: 'v1.2.3' }, 'v1.2.3'],
+    [{ APP_VERSION: '' }, 'dev'],
+    [{}, 'dev'],
+  ])('reports the version for %j', (env, version) => {
+    const configService = {
+      get: (name: string) => env[name],
+    } as ConfigService;
 
-  beforeEach(() => {
-    controller = new AppController();
-  });
-
-  describe('GET /healthcheck', () => {
-    it('returns status UP', () => {
-      expect(controller.getHello()).toEqual({ status: 'UP' });
+    expect(new AppController(configService).getHealth()).toEqual({
+      status: 'UP',
+      version,
     });
   });
 });
