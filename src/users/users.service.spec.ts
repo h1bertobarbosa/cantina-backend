@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { UsersService } from './users.service';
 
 describe('UsersService duplicated e-mail', () => {
@@ -27,7 +27,7 @@ describe('UsersService duplicated e-mail', () => {
     async (method) => {
       postgres.query.mockRejectedValueOnce({ code: '23505' });
 
-      await expect(service[method](dto)).rejects.toThrow(
+      await expect(service[method](dto, dto.id)).rejects.toThrow(
         new ConflictException('E-mail já cadastrado.'),
       );
     },
@@ -38,5 +38,51 @@ describe('UsersService duplicated e-mail', () => {
     postgres.query.mockRejectedValueOnce(error);
 
     await expect(service.create(dto)).rejects.toBe(error);
+  });
+});
+
+describe('UsersService roles', () => {
+  const target = { id: 'user-id', accountId: 'account-id' };
+  const query = jest.fn();
+  const service = new UsersService(
+    { query } as never,
+    { hash: jest.fn(), compare: jest.fn() },
+    { generate: jest.fn() },
+  );
+
+  beforeEach(() => query.mockReset().mockResolvedValue([{ role: 'auditor' }]));
+
+  it('creates operators by default', async () => {
+    await service.create({
+      accountId: 'account-id',
+      name: 'Ana',
+      email: 'ana@example.com',
+      password: 'Senha1234',
+    });
+
+    expect(query.mock.calls[0][1].at(-1)).toBe('operator');
+  });
+
+  it('does not let users change their own role', async () => {
+    await expect(
+      service.update({ ...target, role: 'operator' }, target.id),
+    ).rejects.toThrow('próprio perfil');
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['update', () => service.update({ ...target, name: 'Ana' }, 'admin-id')],
+    [
+      'updatePassword',
+      () =>
+        service.updatePassword(
+          { ...target, password: 'Senha1234', passwordConfirm: 'Senha1234' },
+          'admin-id',
+        ),
+    ],
+    ['remove', () => service.remove({ ...target, currentUserId: 'admin-id' })],
+  ])('does not let others %s an auditor', async (_, change) => {
+    await expect(change()).rejects.toBeInstanceOf(ForbiddenException);
+    expect(query).toHaveBeenCalledTimes(1);
   });
 });

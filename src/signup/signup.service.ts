@@ -62,13 +62,14 @@ export class SignupService {
       );
 
       const resUser = await client.query(
-        'INSERT INTO users(id, account_id, name, email,password) VALUES ($1, $2,$3,$4, $5) RETURNING *',
+        'INSERT INTO users(id, account_id, name, email, password, role) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
         [
           this.guidProvider.generate(),
           resAccount.rows[0].id,
           createSignupDto.name,
           createSignupDto.email,
           await this.hashingProvider.hash(createSignupDto.password),
+          'admin',
         ],
       );
       await client.query('COMMIT');

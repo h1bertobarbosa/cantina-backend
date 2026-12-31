@@ -8,12 +8,14 @@ import {
   Matches,
   Max,
   Min,
+  MinLength,
   validateSync,
 } from 'class-validator';
 
 export class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
+  @MinLength(32)
   JWT_SECRET: string;
 
   @IsOptional()

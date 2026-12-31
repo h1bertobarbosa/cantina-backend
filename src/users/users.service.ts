@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -48,13 +49,14 @@ export class UsersService {
   ) {}
   async create(createUserDto: CreateUserDto): Promise<OutputUserDto> {
     const [user] = await this.saveUser(
-      'INSERT INTO users(id, account_id, name, email, password) VALUES ($1, $2,$3,$4, $5) RETURNING *',
+      'INSERT INTO users(id, account_id, name, email, password, role) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
       [
         this.guidProvider.generate(),
         createUserDto.accountId,
         createUserDto.name,
         createUserDto.email,
         await this.hashingProvider.hash(createUserDto.password),
+        createUserDto.role ?? 'operator',
       ],
     );
     return OutputUserDto.fromTable(user);
@@ -116,12 +118,23 @@ export class UsersService {
     return OutputUserDto.fromTable(user);
   }
 
-  async update(updateUserDto: UpdateUserDto) {
+  async update(updateUserDto: UpdateUserDto, currentUserId: string) {
+    // Garante tambem que a conta nunca fique sem administrador
+    if (updateUserDto.role && updateUserDto.id === currentUserId) {
+      throw new BadRequestException('Você não pode alterar o próprio perfil.');
+    }
+    await this.assertCanChange(
+      updateUserDto.id,
+      updateUserDto.accountId,
+      currentUserId,
+    );
+
     const [user] = await this.saveUser(
-      `UPDATE users SET name = COALESCE($1, name), email = COALESCE($2, email), updated_at = $3 WHERE id = $4 AND account_id = $5 RETURNING *`,
+      `UPDATE users SET name = COALESCE($1, name), email = COALESCE($2, email), role = COALESCE($3, role), updated_at = $4 WHERE id = $5 AND account_id = $6 RETURNING *`,
       [
         updateUserDto.name,
         updateUserDto.email,
+        updateUserDto.role,
         new Date(),
         updateUserDto.id,
         updateUserDto.accountId,
@@ -137,6 +150,7 @@ export class UsersService {
     if (id === currentUserId) {
       throw new BadRequestException('Você não pode excluir o próprio usuário.');
     }
+    await this.assertCanChange(id, accountId, currentUserId);
 
     await this.postgresService.query<UsersTable>(
       `DELETE FROM users WHERE id = $1 AND account_id = $2`,
@@ -144,7 +158,16 @@ export class UsersService {
     );
   }
 
-  async updatePassword(updateUserDto: UpdatePasswordUserDto) {
+  async updatePassword(
+    updateUserDto: UpdatePasswordUserDto,
+    currentUserId: string,
+  ) {
+    await this.assertCanChange(
+      updateUserDto.id,
+      updateUserDto.accountId,
+      currentUserId,
+    );
+
     const [user] = await this.postgresService.query<UsersTable>(
       `UPDATE users SET password = $1, updated_at = $2 WHERE id = $3 AND account_id = $4 RETURNING *`,
       [
@@ -158,6 +181,26 @@ export class UsersService {
       throw new NotFoundException('Usuário não encontrado.');
     }
     return OutputUserDto.fromTable(user);
+  }
+
+  /** Sem isto, um administrador assumiria o acesso do auditor trocando a senha ou o e-mail dele. */
+  private async assertCanChange(
+    id: string,
+    accountId: string,
+    currentUserId: string,
+  ) {
+    if (id === currentUserId) {
+      return;
+    }
+    const [user] = await this.postgresService.query<UsersTable>(
+      'SELECT role FROM users WHERE id = $1 AND account_id = $2',
+      [id, accountId],
+    );
+    if (user?.role === 'auditor') {
+      throw new ForbiddenException(
+        'Só o próprio auditor pode alterar o acesso dele.',
+      );
+    }
   }
 
   private async saveUser(sql: string, params: unknown[]) {

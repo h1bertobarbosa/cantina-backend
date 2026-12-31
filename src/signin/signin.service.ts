@@ -7,6 +7,7 @@ import {
 } from 'src/libs/src/hashing/contract/hashing-provider.interface';
 import { PostgresService } from 'src/postgres/postgres.service';
 import { JwtService } from '@nestjs/jwt';
+import { UserRole } from 'src/users/user-role';
 
 interface UserTable {
   id: number;
@@ -16,6 +17,7 @@ interface UserTable {
   email: string;
   password: string;
   document: string;
+  role: UserRole;
   createdAt: Date;
 }
 @Injectable()
@@ -28,7 +30,7 @@ export class SigninService {
   ) {}
   async create(createSigninDto: CreateSigninDto): Promise<OutputSigninDto> {
     const res = await this.postgresService.query<UserTable>(
-      'SELECT * FROM users WHERE email = $1',
+      'SELECT * FROM users WHERE lower(email) = lower($1)',
       [createSigninDto.email],
     );
     if (res.length === 0) {
@@ -47,6 +49,8 @@ export class SigninService {
       accountId: user.account_id,
       email: user.email,
       name: user.name,
+      // So para a interface; a permissao e conferida no banco (RolesGuard)
+      role: user.role,
     };
     return { accessToken: await this.jwtService.signAsync(payload) };
   }

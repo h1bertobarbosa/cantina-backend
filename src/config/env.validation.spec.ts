@@ -3,7 +3,7 @@ import { validateEnv } from './env.validation';
 
 describe('validateEnv', () => {
   const env = {
-    JWT_SECRET: 'segredo-de-teste',
+    JWT_SECRET: 'segredo-de-teste-com-32-caracteres',
     PG_HOST: 'db',
     PG_USER: 'cantina',
     PG_PASS: 'senha',
@@ -24,6 +24,7 @@ describe('validateEnv', () => {
   });
 
   it.each([
+    ['JWT_SECRET', 'a'.repeat(31)],
     ['PG_PORT', 'abc'],
     ['JWT_EXPIRES_IN', '12'],
     ['SWAGGER_ENABLED', 'sim'],

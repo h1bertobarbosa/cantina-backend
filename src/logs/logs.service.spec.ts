@@ -1,7 +1,6 @@
-import { ForbiddenException } from '@nestjs/common';
 import { PostgresService } from 'src/postgres/postgres.service';
 import { QueryLogDto } from './dto/query-log.dto';
-import { AUDIT_ALLOWED_EMAIL, LogsService } from './logs.service';
+import { LogsService } from './logs.service';
 
 describe('LogsService', () => {
   let postgresService: jest.Mocked<PostgresService>;
@@ -14,7 +13,7 @@ describe('LogsService', () => {
     service = new LogsService(postgresService);
   });
 
-  it('returns logs for the authorized audit email without tenant filter', async () => {
+  it('returns logs without tenant filter', async () => {
     postgresService.query
       .mockResolvedValueOnce([
         {
@@ -22,7 +21,7 @@ describe('LogsService', () => {
           account_id: 'account-a',
           user_id: 'user-1',
           user_name: 'Humberto Barbosa',
-          user_email: AUDIT_ALLOWED_EMAIL,
+          user_email: 'ana@example.com',
           data: { billing: { id: 'billing-1' } },
           log_type: 'pay_billing',
           obs: null,
@@ -33,7 +32,6 @@ describe('LogsService', () => {
 
     const result = await service.findAll(
       new QueryLogDto({ page: 1, perPage: 10 }),
-      AUDIT_ALLOWED_EMAIL,
     );
 
     expect(result.meta.total).toBe(1);
@@ -47,14 +45,6 @@ describe('LogsService', () => {
       expect.not.stringContaining('account_id ='),
       [10, 0],
     );
-  });
-
-  it('denies users different from the authorized audit email', async () => {
-    await expect(
-      service.findAll(new QueryLogDto({}), 'other@example.com'),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-
-    expect(postgresService.query).not.toHaveBeenCalled();
   });
 
   it('uses parameterized filters and allowlisted ordering', async () => {
@@ -72,7 +62,6 @@ describe('LogsService', () => {
         page: 2,
         perPage: 20,
       }),
-      AUDIT_ALLOWED_EMAIL,
     );
 
     expect(postgresService.query).toHaveBeenNthCalledWith(
@@ -94,7 +83,6 @@ describe('LogsService', () => {
 
     await service.findAll(
       new QueryLogDto({ accountId: 'account-id', page: 1, perPage: 10 }),
-      AUDIT_ALLOWED_EMAIL,
     );
 
     expect(postgresService.query).toHaveBeenNthCalledWith(
@@ -116,7 +104,6 @@ describe('LogsService', () => {
 
     const result = await service.findAll(
       new QueryLogDto({ page: -1, perPage: 500 }),
-      AUDIT_ALLOWED_EMAIL,
     );
 
     expect(result.meta).toMatchObject({ page: 1, perPage: 100 });
@@ -127,24 +114,16 @@ describe('LogsService', () => {
     );
   });
 
-  it('returns accounts for the authorized audit email', async () => {
+  it('returns accounts', async () => {
     postgresService.query.mockResolvedValueOnce([
       { id: 'account-1', name: 'Cantina A', slug: 'cantina-a' },
     ] as any);
 
-    await expect(service.findAccounts(AUDIT_ALLOWED_EMAIL)).resolves.toEqual([
+    await expect(service.findAccounts()).resolves.toEqual([
       { id: 'account-1', name: 'Cantina A', slug: 'cantina-a' },
     ]);
     expect(postgresService.query).toHaveBeenCalledWith(
       'SELECT id, name, slug FROM accounts ORDER BY name ASC',
     );
-  });
-
-  it('denies account list for users different from the authorized audit email', async () => {
-    await expect(
-      service.findAccounts('other@example.com'),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-
-    expect(postgresService.query).not.toHaveBeenCalled();
   });
 });

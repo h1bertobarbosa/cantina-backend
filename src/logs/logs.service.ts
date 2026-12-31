@@ -1,8 +1,6 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PostgresService } from 'src/postgres/postgres.service';
 import { QueryLogDto } from './dto/query-log.dto';
-
-export const AUDIT_ALLOWED_EMAIL = 'humberto.obarbosa@gmail.com';
 
 interface LogTable {
   id: string;
@@ -33,9 +31,7 @@ const LOG_ORDER_BY_COLUMNS: Record<string, string> = {
 export class LogsService {
   constructor(private readonly postgresService: PostgresService) {}
 
-  async findAccounts(userEmail: string) {
-    this.assertAuditAccess(userEmail);
-
+  async findAccounts() {
     const accounts = await this.postgresService.query<AccountTable>(
       'SELECT id, name, slug FROM accounts ORDER BY name ASC',
     );
@@ -47,9 +43,7 @@ export class LogsService {
     }));
   }
 
-  async findAll(query: QueryLogDto, userEmail: string) {
-    this.assertAuditAccess(userEmail);
-
+  async findAll(query: QueryLogDto) {
     const params: (string | number)[] = [];
     const whereParts: string[] = [];
 
@@ -119,11 +113,5 @@ export class LogsService {
         total: Number(row[0]?.count || 0),
       },
     };
-  }
-
-  private assertAuditAccess(userEmail: string) {
-    if (userEmail !== AUDIT_ALLOWED_EMAIL) {
-      throw new ForbiddenException('Você não tem acesso à auditoria.');
-    }
   }
 }
