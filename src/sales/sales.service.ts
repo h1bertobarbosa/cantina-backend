@@ -22,9 +22,13 @@ const SALES_ORDER_BY_COLUMNS: Record<string, string> = {
   purchased_at: 'COALESCE(billing_items.purchased_at, transactions.created_at)',
 };
 
+// Pagamento: credito que nao e estorno. Sem item de fatura, toda venda tem produto e o pagamento nao
 const SALE_COLUMNS = `transactions.*, billing_items.purchased_at, billing_items.billing_id,
   billing_items.reversal_of_item_id IS NOT NULL AS is_reversal,
-  EXISTS (SELECT 1 FROM billing_items reversals WHERE reversals.reversal_of_item_id = billing_items.id) AS is_reversed`;
+  EXISTS (SELECT 1 FROM billing_items reversals WHERE reversals.reversal_of_item_id = billing_items.id) AS is_reversed,
+  (transactions.product_id IS NULL
+    AND billing_items.reversal_of_item_id IS NULL
+    AND COALESCE(billing_items.type, 'CREDIT') = 'CREDIT') AS is_payment`;
 
 export interface InputGetById {
   id: string;
