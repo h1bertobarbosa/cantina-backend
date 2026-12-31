@@ -28,7 +28,7 @@ describe('UsersService duplicated e-mail', () => {
       postgres.query.mockRejectedValueOnce({ code: '23505' });
 
       await expect(service[method](dto)).rejects.toThrow(
-        new ConflictException('E-mail ja cadastrado.'),
+        new ConflictException('E-mail já cadastrado.'),
       );
     },
   );

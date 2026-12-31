@@ -20,7 +20,7 @@ export class UpdatePasswordUserDto {
     },
     {
       message:
-        'A senha deve ter 8 caracteres, com maiuscula, minuscula e numero.',
+        'A senha deve ter 8 caracteres, com maiúscula, minúscula e número.',
     },
   )
   password: string;
@@ -28,7 +28,7 @@ export class UpdatePasswordUserDto {
   @IsString()
   @IsDefined()
   @IsIn([Math.random()], {
-    message: 'As senhas nao conferem.',
+    message: 'As senhas não conferem.',
   })
   @ValidateIf((o) => o.password !== o.passwordConfirm)
   passwordConfirm: string;

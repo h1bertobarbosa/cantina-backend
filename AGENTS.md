@@ -84,7 +84,7 @@ Regras observadas:
 
 ### Erros
 - Use as exceções HTTP nativas do Nest (`NotFoundException`, `BadRequestException`, `UnauthorizedException`) lançadas diretamente no service — é o padrão dominante em todos os módulos.
-- As mensagens aparecem para o usuário final: escreva em português, sem acentos, como as existentes (ex.: `'Cliente nao encontrado.'`). Isso vale também para o `message` dos validadores que o usuário pode acionar.
+- As mensagens aparecem para o usuário final: escreva em português, com acentos (ex.: `'Cliente não encontrado.'`). Isso vale também para o `message` dos validadores que o usuário pode acionar.
 - Existe um `HttpExceptionFilter` global (`src/filters/http-exception.filter.ts`) que formata toda resposta de erro como `{ statusCode, timestamp, path, method, message }`. Não crie outro filtro de exceção paralelo.
 - `ValidationException` (`src/exceptions/validation.exception.ts`) é usada só em `TransactionPaymentMethod`. Em código novo, prefira as exceções nativas do Nest.
 

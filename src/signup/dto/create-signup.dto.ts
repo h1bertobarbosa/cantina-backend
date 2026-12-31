@@ -5,7 +5,7 @@ export class CreateSignupDto {
   @IsString()
   @ApiProperty()
   companyName: string;
-  @IsEmail({}, { message: 'Informe um e-mail valido para a empresa.' })
+  @IsEmail({}, { message: 'Informe um e-mail válido para a empresa.' })
   @ApiProperty()
   companyEmail: string;
   @IsString()
@@ -14,7 +14,7 @@ export class CreateSignupDto {
   @IsString()
   @ApiProperty()
   name: string;
-  @IsEmail({}, { message: 'Informe um e-mail valido.' })
+  @IsEmail({}, { message: 'Informe um e-mail válido.' })
   @ApiProperty()
   email: string;
   @ApiProperty()
@@ -28,7 +28,7 @@ export class CreateSignupDto {
     },
     {
       message:
-        'A senha deve ter 8 caracteres, com maiuscula, minuscula e numero.',
+        'A senha deve ter 8 caracteres, com maiúscula, minúscula e número.',
     },
   )
   password: string;

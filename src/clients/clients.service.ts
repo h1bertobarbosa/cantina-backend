@@ -123,7 +123,7 @@ export class ClientsService {
       [id],
     );
     if (!client || client.account_id !== accountId) {
-      throw new NotFoundException('Cliente nao encontrado.');
+      throw new NotFoundException('Cliente não encontrado.');
     }
     return new OutputClientDto(client);
   }
@@ -134,7 +134,7 @@ export class ClientsService {
       [id],
     );
     if (!client || client.account_id !== accountId) {
-      throw new NotFoundException('Cliente nao encontrado.');
+      throw new NotFoundException('Cliente não encontrado.');
     }
 
     const responsible = client.responsible_client_id
@@ -162,7 +162,7 @@ export class ClientsService {
   async addDependent(input: ManageDependencyInput) {
     if (input.responsibleClientId === input.dependentClientId) {
       throw new BadRequestException(
-        'O cliente nao pode ser responsavel por si mesmo.',
+        'O cliente não pode ser responsável por si mesmo.',
       );
     }
 
@@ -179,11 +179,11 @@ export class ClientsService {
       );
 
       if (dependent.responsible_client_id) {
-        throw new ConflictException('O cliente ja possui um responsavel.');
+        throw new ConflictException('O cliente já possui um responsável.');
       }
       if (responsible.responsible_client_id) {
         throw new ConflictException(
-          'Um cliente dependente nao pode ser responsavel por outro.',
+          'Um cliente dependente não pode ser responsável por outro.',
         );
       }
 
@@ -196,7 +196,7 @@ export class ClientsService {
       );
       if (dependentChildren.rows[0]?.exists) {
         throw new ConflictException(
-          'Um cliente responsavel por outros nao pode se tornar dependente.',
+          'Um cliente responsável por outros não pode se tornar dependente.',
         );
       }
 
@@ -208,7 +208,7 @@ export class ClientsService {
         [responsible.id, dependent.id, input.accountId],
       );
       if (!updated.rows[0]) {
-        throw new ConflictException('O cliente ja possui um responsavel.');
+        throw new ConflictException('O cliente já possui um responsável.');
       }
 
       await this.insertDependencyLog(
@@ -246,7 +246,7 @@ export class ClientsService {
       );
       if (!updated.rows[0]) {
         throw new NotFoundException(
-          'Vinculo entre os clientes nao encontrado.',
+          'Vínculo entre os clientes não encontrado.',
         );
       }
 
@@ -277,7 +277,7 @@ export class ClientsService {
       ],
     );
     if (!client) {
-      throw new NotFoundException('Cliente nao encontrado.');
+      throw new NotFoundException('Cliente não encontrado.');
     }
     return new OutputClientDto(client);
   }
@@ -287,7 +287,7 @@ export class ClientsService {
       [id],
     );
     if (!client || client.account_id !== accountId) {
-      throw new NotFoundException('Cliente nao encontrado.');
+      throw new NotFoundException('Cliente não encontrado.');
     }
     const [relationship] = await this.postgresService.query<{
       exists: boolean;
@@ -301,7 +301,7 @@ export class ClientsService {
     );
     if (relationship?.exists) {
       throw new ConflictException(
-        'Remova o vinculo de dependencia antes de excluir este cliente.',
+        'Remova o vínculo de dependência antes de excluir este cliente.',
       );
     }
     try {
@@ -312,7 +312,7 @@ export class ClientsService {
     } catch (error) {
       if (isForeignKeyViolation(error)) {
         throw new ConflictException(
-          'O cliente possui vendas ou faturas vinculadas e nao pode ser excluido.',
+          'O cliente possui vendas ou faturas vinculadas e não pode ser excluído.',
         );
       }
       throw error;
@@ -347,7 +347,7 @@ export class ClientsService {
     );
     const client = result.rows[0];
     if (!client || client.account_id !== accountId) {
-      throw new NotFoundException('Cliente nao encontrado.');
+      throw new NotFoundException('Cliente não encontrado.');
     }
     return client;
   }

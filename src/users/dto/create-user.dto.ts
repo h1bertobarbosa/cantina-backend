@@ -10,7 +10,7 @@ export class CreateUserDto {
   @IsString()
   @ApiProperty()
   name: string;
-  @IsEmail({}, { message: 'Informe um e-mail valido.' })
+  @IsEmail({}, { message: 'Informe um e-mail válido.' })
   @ApiProperty()
   email: string;
   @ApiProperty()
@@ -24,7 +24,7 @@ export class CreateUserDto {
     },
     {
       message:
-        'A senha deve ter 8 caracteres, com maiuscula, minuscula e numero.',
+        'A senha deve ter 8 caracteres, com maiúscula, minúscula e número.',
     },
   )
   password: string;

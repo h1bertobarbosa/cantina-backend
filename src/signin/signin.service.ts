@@ -32,7 +32,7 @@ export class SigninService {
       [createSigninDto.email],
     );
     if (res.length === 0) {
-      throw new UnauthorizedException('E-mail ou senha invalidos.');
+      throw new UnauthorizedException('E-mail ou senha inválidos.');
     }
     const user = res[0];
     const passwordMatch = await this.hashingProvider.compare(
@@ -40,7 +40,7 @@ export class SigninService {
       user.password,
     );
     if (!passwordMatch) {
-      throw new UnauthorizedException('E-mail ou senha invalidos.');
+      throw new UnauthorizedException('E-mail ou senha inválidos.');
     }
     const payload = {
       sub: user.id,

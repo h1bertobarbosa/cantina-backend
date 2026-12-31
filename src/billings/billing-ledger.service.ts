@@ -132,7 +132,7 @@ export class BillingLedgerService {
         error.constraint === 'billings_one_active_per_client_idx'
       ) {
         throw new ConflictException(
-          'O cliente ja possui outra fatura aberta ou parcial. Use a fatura ativa para novos lancamentos.',
+          'O cliente já possui outra fatura aberta ou parcial. Use a fatura ativa para novos lançamentos.',
         );
       }
       throw error;
@@ -198,7 +198,7 @@ export class BillingLedgerService {
         (input.amount < 0 || !this.isMoney(input.amount)))
     ) {
       throw new BadRequestException(
-        'Descricao ou valor inicial da fatura invalido.',
+        'Descrição ou valor inicial da fatura inválido.',
       );
     }
     return this.withTransaction(async (client) => {
@@ -212,7 +212,7 @@ export class BillingLedgerService {
 
       if (activeBilling) {
         throw new ConflictException({
-          message: 'O cliente ja possui uma fatura ativa.',
+          message: 'O cliente já possui uma fatura ativa.',
           activeBillingId: activeBilling.id,
         });
       }
@@ -300,7 +300,7 @@ export class BillingLedgerService {
       !this.isMoney(input.amount)
     ) {
       throw new BadRequestException(
-        'O valor do credito deve ser maior que zero.',
+        'O valor do crédito deve ser maior que zero.',
       );
     }
     if (
@@ -308,7 +308,7 @@ export class BillingLedgerService {
         input.paymentMethod,
       )
     ) {
-      throw new BadRequestException('Metodo de pagamento do credito invalido.');
+      throw new BadRequestException('Método de pagamento do crédito inválido.');
     }
 
     return this.withTransaction(async (client) => {
@@ -431,7 +431,7 @@ export class BillingLedgerService {
         !this.isMoney(Math.round(item.price * item.quantity * 100) / 100)
       ) {
         throw new BadRequestException(
-          'O preco de cada item deve ser maior que zero.',
+          'O preço de cada item deve ser maior que zero.',
         );
       }
     });
@@ -555,7 +555,7 @@ export class BillingLedgerService {
       const item = await this.getBillingItemForUpdate(input, client);
 
       if (item.reversal_of_item_id) {
-        throw new BadRequestException('Um estorno nao pode ser estornado.');
+        throw new BadRequestException('Um estorno não pode ser estornado.');
       }
 
       const existingReversal = await this.getExistingReversalItemId(
@@ -565,7 +565,7 @@ export class BillingLedgerService {
 
       if (existingReversal) {
         throw new ConflictException({
-          message: 'Este lancamento ja foi estornado.',
+          message: 'Este lançamento já foi estornado.',
           reversalItemId: existingReversal,
         });
       }
@@ -717,7 +717,7 @@ export class BillingLedgerService {
       !(input.amount > 0) ||
       !this.isMoney(input.amount)
     ) {
-      throw new BadRequestException('Valor ou descricao do debito invalido.');
+      throw new BadRequestException('Valor ou descrição do débito inválido.');
     }
 
     const transactionId = this.generateId();
@@ -807,7 +807,7 @@ export class BillingLedgerService {
       const financialOwnerId = consumer.responsible_client_id || consumer.id;
       if (financialOwnerId !== billing.client_id) {
         throw new BadRequestException(
-          'O consumidor nao pertence ao titular da fatura.',
+          'O consumidor não pertence ao titular da fatura.',
         );
       }
 
@@ -904,7 +904,7 @@ export class BillingLedgerService {
     );
 
     if (!billing || billing.account_id !== accountId) {
-      throw new NotFoundException('Fatura nao encontrada.');
+      throw new NotFoundException('Fatura não encontrada.');
     }
 
     return billing;
@@ -928,7 +928,7 @@ export class BillingLedgerService {
     );
 
     if (!aClient || aClient.account_id !== accountId) {
-      throw new NotFoundException('Cliente nao encontrado.');
+      throw new NotFoundException('Cliente não encontrado.');
     }
 
     return aClient;
@@ -950,7 +950,7 @@ export class BillingLedgerService {
     );
 
     if (!product || product.account_id !== accountId) {
-      throw new NotFoundException('Produto nao encontrado.');
+      throw new NotFoundException('Produto não encontrado.');
     }
 
     return new Product(product);
@@ -984,7 +984,7 @@ export class BillingLedgerService {
     );
 
     if (!item) {
-      throw new NotFoundException('Lancamento da fatura nao encontrado.');
+      throw new NotFoundException('Lançamento da fatura não encontrado.');
     }
 
     return item;
@@ -1071,7 +1071,7 @@ export class BillingLedgerService {
   private assertBillingIsMutable(billing: BillingsTable) {
     if (!['OPEN', 'PARTIAL', 'CREDIT_BALANCE'].includes(billing.status)) {
       throw new BadRequestException(
-        'Esta fatura nao aceita novos lancamentos.',
+        'Esta fatura não aceita novos lançamentos.',
       );
     }
   }

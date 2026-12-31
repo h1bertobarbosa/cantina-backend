@@ -123,7 +123,7 @@ export class LogsService {
 
   private assertAuditAccess(userEmail: string) {
     if (userEmail !== AUDIT_ALLOWED_EMAIL) {
-      throw new ForbiddenException('Voce nao tem acesso a auditoria.');
+      throw new ForbiddenException('Você não tem acesso à auditoria.');
     }
   }
 }
