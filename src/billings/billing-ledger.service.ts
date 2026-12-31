@@ -15,6 +15,7 @@ import { LOGGER } from 'src/logger/logger.const';
 import { PostgresService } from 'src/postgres/postgres.service';
 import { Product } from 'src/products/entities/product.entity';
 import { ProductTable } from 'src/products/products.service';
+import { formatBRL } from 'src/libs/src/format/format-brl';
 import CreateTransactionDescription from 'src/transactions/domain-service/create-transaction-description.ds';
 import {
   BillingItemType,
@@ -325,8 +326,7 @@ export class BillingLedgerService {
       );
       const transactionId = this.generateId();
       const description =
-        input.description ||
-        `Crédito de R$ ${Number(input.amount).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        input.description || `Crédito de ${formatBRL(input.amount)}`;
 
       const billingItemId = this.generateId();
       await client.query(
@@ -845,7 +845,7 @@ export class BillingLedgerService {
       {
         accountId: input.accountId,
         clientId: financialOwner.id,
-        description: `Fatura mes: ${new Date().getMonth() + 1}/${new Date().getFullYear()}`,
+        description: `Fatura mês: ${new Date().getMonth() + 1}/${new Date().getFullYear()}`,
       },
       client,
     );
