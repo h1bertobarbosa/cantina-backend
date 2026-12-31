@@ -382,25 +382,22 @@ export class ClientsService {
     description: string;
     ocurrencyDate?: Date;
   }) {
-    try {
-      const [newCharge] = await this.postgresService.query(
-        `INSERT INTO billing_history (id, account_id, user_id, client_id, amount, description,ocurrency_date, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8,$9) RETURNING *`,
-        [
-          this.guidProvider.generate(),
-          input.accountId,
-          input.userId,
-          input.clientId,
-          input.amount,
-          input.description,
-          input.ocurrencyDate,
-          new Date(),
-          new Date(),
-        ],
-      );
-      return newCharge;
-    } catch (error) {
-      console.error('Error registering charge:', error);
-    }
+    await this.findOne({ id: input.clientId, accountId: input.accountId });
+    const [newCharge] = await this.postgresService.query(
+      `INSERT INTO billing_history (id, account_id, user_id, client_id, amount, description,ocurrency_date, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8,$9) RETURNING *`,
+      [
+        this.guidProvider.generate(),
+        input.accountId,
+        input.userId,
+        input.clientId,
+        input.amount,
+        input.description,
+        input.ocurrencyDate,
+        new Date(),
+        new Date(),
+      ],
+    );
+    return newCharge;
   }
 
   async findAllHistoryCharge(input: QueryHistoryChargeDto) {

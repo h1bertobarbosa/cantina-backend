@@ -310,3 +310,27 @@ describe('ClientsService dependency management', () => {
     ).rejects.toBe(error);
   });
 });
+
+describe('ClientsService registerCharge', () => {
+  it.each([
+    ['from another account', [{ id: 'client-id', account_id: 'other' }]],
+    ['that does not exist', []],
+  ])('rejects a client %s without saving the charge', async (_, rows) => {
+    const postgres = { query: jest.fn().mockResolvedValueOnce(rows) };
+    const service = new ClientsService(postgres as never, {
+      generate: jest.fn(),
+    });
+
+    await expect(
+      service.registerCharge({
+        accountId: 'account-id',
+        clientId: 'client-id',
+        userId: 'user-id',
+        amount: 10,
+        description: 'Cobranca',
+      }),
+    ).rejects.toThrow(new NotFoundException('Client not found'));
+
+    expect(postgres.query).toHaveBeenCalledTimes(1);
+  });
+});

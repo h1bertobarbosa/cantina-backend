@@ -6,12 +6,17 @@ import { LibsModule } from 'src/libs/libs.module';
 import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from './auth.guard';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { signinThrottlerConfig } from './config/signin-throttler.config';
+
 @Module({
   imports: [
     LibsModule,
+    ThrottlerModule.forRoot(signinThrottlerConfig),
     JwtModule.registerAsync({
       useFactory: async (configService: ConfigService) => ({
         secret: configService.get<string>('jwt.secret'),
+        signOptions: { expiresIn: configService.get('jwt.expiresIn') },
       }),
       inject: [ConfigService],
     }),

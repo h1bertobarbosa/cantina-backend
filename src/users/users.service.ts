@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
@@ -11,6 +12,7 @@ import {
   HashingProvider,
 } from 'src/libs/src/hashing/contract/hashing-provider.interface';
 import { PostgresService } from 'src/postgres/postgres.service';
+import { isUniqueViolation } from 'src/postgres/is-unique-violation';
 import {
   GUID_PROVIDER,
   GuidProvider,
@@ -45,7 +47,7 @@ export class UsersService {
     private readonly guidProvider: GuidProvider,
   ) {}
   async create(createUserDto: CreateUserDto): Promise<OutputUserDto> {
-    const [user] = await this.postgresService.query<UsersTable>(
+    const [user] = await this.saveUser(
       'INSERT INTO users(id, account_id, name, email, password) VALUES ($1, $2,$3,$4, $5) RETURNING *',
       [
         this.guidProvider.generate(),
@@ -115,7 +117,7 @@ export class UsersService {
   }
 
   async update(updateUserDto: UpdateUserDto) {
-    const [user] = await this.postgresService.query<UsersTable>(
+    const [user] = await this.saveUser(
       `UPDATE users SET name = $1, email = $2, updated_at = $3 WHERE id = $4 AND account_id = $5 RETURNING *`,
       [
         updateUserDto.name,
@@ -156,5 +158,16 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
     return OutputUserDto.fromTable(user);
+  }
+
+  private async saveUser(sql: string, params: unknown[]) {
+    try {
+      return await this.postgresService.query<UsersTable>(sql, params);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictException('E-mail ja cadastrado.');
+      }
+      throw error;
+    }
   }
 }
