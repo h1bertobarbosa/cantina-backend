@@ -24,7 +24,7 @@ Resumo: cada feature é um `NestModule` próprio (controller + service + DTOs + 
 | `src/config/` | `env.validation.ts` (variáveis de ambiente validadas na inicialização; variável nova entra aqui e no `.env.example`) e `http.config.ts` (CORS e Swagger) |
 | `src/postgres/` | `PostgresModule` (global, `forRootAsync()`) e `PostgresService`: `query<T>(sql, params)`, `withTransaction(operation)` e `getClient()` — único ponto de acesso ao Postgres |
 | `src/signin/` | Login (limite de tentativas via `@nestjs/throttler`) e sessões (`sessions.service.ts`, tabela `user_sessions`): token de acesso JWT curto (`JWT_EXPIRES_IN`, 15 min) e refresh token de 7 dias em cookie `HttpOnly`, trocado a cada `POST /auth/refresh`. `POST /auth/logout` encerra a sessão, `AuthGuard` global (`APP_GUARD`), `@Public()`, `@User()` decorator |
-| `src/signup/` | Cadastro de conta+usuário, em transação. O e-mail é único em todo o sistema (`users_email_lower_idx`), e a violação responde 409 |
+| `src/signup/` | Cadastro de conta+usuário, em transação e só com convite. O auditor gera os convites (`signup-invites.*`, tabela `signup_invites`): cada um libera um cadastro, vale 7 dias e só o hash do código é guardado. O e-mail é único em todo o sistema (`users_email_lower_idx`), e a violação responde 409 |
 | `src/users/`, `src/clients/`, `src/products/` | CRUD por feature, SQL inline no service, DTOs de input/output |
 | `src/sales/` | Registro de vendas (`new-sale.service.ts`) e leitura/listagem/remoção (`sales.service.ts`) |
 | `src/billings/` | Faturas de clientes: `billings.service.ts` (leitura e exclusão) e `billing-ledger.service.ts` (débitos, créditos, vendas a receber e estornos, em transação) |
@@ -220,7 +220,7 @@ Banco local via Docker: `docker compose up -d db` (ver `README.md` e `docker-com
 
 ## 11. Áreas de Atenção
 
-- **Transações escritas à mão:** `clients`, `billings`, `billing-ledger` e `signup` repetem `BEGIN`/`COMMIT`/`ROLLBACK`; migrar para `withTransaction` ao tocar neles.
+- **Transações escritas à mão:** `clients`, `billings` e `billing-ledger` repetem `BEGIN`/`COMMIT`/`ROLLBACK`; migrar para `withTransaction` ao tocar neles.
 - **Camada de repositório parcial:** só `transactions` tem repositório; os demais módulos acessam o Postgres direto do service. É o padrão dominante — alinhar com o time antes de introduzir repositório em outro módulo.
 - **Cobertura e2e mínima:** `test/app.e2e-spec.ts` só verifica o `/healthcheck` e não roda no CI.
 - **`signin.service.ts` define sua própria `interface UserTable` local** (diferente de `UsersTable` em `src/users/ports/users-table.interface.ts`) com tipos que não batem com o schema real (`id: number`/`account_id: number`, enquanto a migration `migrations/20240810225346_create-users-table.sql` define `id`/`account_id` como `uuid`) — tratar como anotação de tipo imprecisa (herdada, sem efeito em runtime), não copiar esse formato para novos arquivos.
