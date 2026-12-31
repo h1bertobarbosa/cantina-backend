@@ -11,7 +11,7 @@ describe('Billing conflict responses', () => {
         getRequest: () => ({ url: '/billings', method: 'POST' }),
       }),
     };
-    new HttpExceptionFilter().catch(
+    new HttpExceptionFilter({ log: jest.fn() } as never).catch(
       new ConflictException({
         message: 'Client already has an active billing.',
         activeBillingId: 'active-id',

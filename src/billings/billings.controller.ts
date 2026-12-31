@@ -130,7 +130,7 @@ export class BillingsController {
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string, @User() user) {
+  findOne(@Param('id', ParseUUIDPipe) id: string, @User() user: UserSession) {
     return this.billingsService.findOne({
       accountId: user.accountId,
       id,
@@ -138,7 +138,10 @@ export class BillingsController {
   }
   // /billings/{id}/receipt-details
   @Get(':id/receipt-details')
-  receiptDetails(@Param('id', ParseUUIDPipe) id: string, @User() user) {
+  receiptDetails(
+    @Param('id', ParseUUIDPipe) id: string,
+    @User() user: UserSession,
+  ) {
     return this.billingsService.receiptDetails({
       accountId: user.accountId,
       id,

@@ -63,7 +63,6 @@ describe('NewSaleService', () => {
       }),
     };
     transactionRepository = {
-      save: jest.fn(),
       saveAll: jest.fn((transactions: Transaction[]) =>
         Promise.resolve(
           transactions.map((transaction) =>

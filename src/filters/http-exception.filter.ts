@@ -3,11 +3,13 @@ import {
   Catch,
   ArgumentsHost,
   HttpException,
-  Logger,
+  LoggerService,
 } from '@nestjs/common';
 
 @Catch(HttpException)
 export class HttpExceptionFilter implements ExceptionFilter {
+  constructor(private readonly logger: LoggerService) {}
+
   catch(exception: HttpException, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse();
@@ -40,7 +42,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
         ? { reversalItemId: exceptionResponse['reversalItemId'] }
         : {}),
     };
-    Logger.log(message, HttpExceptionFilter.name);
+    this.logger.log(message, HttpExceptionFilter.name);
     response.status(status).json(errorResponse);
   }
 }

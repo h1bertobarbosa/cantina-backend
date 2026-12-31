@@ -10,6 +10,8 @@ import { SalesModule } from './sales/sales.module';
 import { TransactionsModule } from './transactions/transactions.module';
 import jwtConfig from './signin/config/jwt.config';
 import pgConfig from './postgres/config/pg.config';
+import httpConfig from './config/http.config';
+import { validateEnv } from './config/env.validation';
 import { LoggerModule } from './logger/logger.module';
 import { BillingsModule } from './billings/billings.module';
 import { UsersModule } from './users/users.module';
@@ -21,7 +23,8 @@ import { LogsModule } from './logs/logs.module';
     ConfigModule.forRoot({
       cache: true,
       isGlobal: true,
-      load: [jwtConfig, pgConfig],
+      load: [jwtConfig, pgConfig, httpConfig],
+      validate: validateEnv,
     }),
     PostgresModule.forRootAsync(),
     SigninModule,

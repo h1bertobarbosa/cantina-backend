@@ -16,7 +16,7 @@ O **Cantina Backend** é uma aplicação server-side desenvolvida para gerenciar
 
 Antes de começar, certifique-se de ter instalado em sua máquina:
 
-- **Node.js** (versão 20 ou superior)
+- **Node.js** (versão 24.9 ou superior)
 - **npm**
 - **PostgreSQL**
 - **Docker**

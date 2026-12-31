@@ -29,11 +29,6 @@ export default class PgTransactionsRepository
     private readonly postgresService: PostgresService,
     @Inject(GUID_PROVIDER) private readonly guidProvider: GuidProvider,
   ) {}
-  async save(transaction: Transaction): Promise<Transaction> {
-    const [saved] = await this.saveAll([transaction]);
-    return saved;
-  }
-
   async saveAll(transactions: Transaction[]): Promise<Transaction[]> {
     return this.postgresService.withTransaction(async (client) => {
       const saved: Transaction[] = [];

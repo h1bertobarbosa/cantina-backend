@@ -1,11 +1,13 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
-  Logger,
+  LoggerService,
   NotFoundException,
 } from '@nestjs/common';
 
 import { PostgresService } from 'src/postgres/postgres.service';
+import { LOGGER } from 'src/logger/logger.const';
 import OutputSaleDto from './dto/output-sale.dto';
 import { TransactionTable } from 'src/transactions/repository/pg-transactions.repository';
 import { QuerySaleDto } from './dto/query-sale.dto';
@@ -26,7 +28,10 @@ export interface InputGetById {
 }
 @Injectable()
 export class SalesService {
-  constructor(private readonly postgresService: PostgresService) {}
+  constructor(
+    private readonly postgresService: PostgresService,
+    @Inject(LOGGER) private readonly logger: LoggerService,
+  ) {}
 
   async findAll({
     accountId,
@@ -160,7 +165,7 @@ export class SalesService {
       [id],
     );
 
-    Logger.log(`Deleting transaction ${id}`);
+    this.logger.log(`Deleting transaction ${id}`);
 
     if (!billingItem) {
       await this.postgresService.query<TransactionTable>(
