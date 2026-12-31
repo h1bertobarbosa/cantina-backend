@@ -44,7 +44,9 @@ export class SignupService {
       );
 
       if (res.rows[0].count > 0) {
-        throw new BadRequestException('Account already exists');
+        throw new BadRequestException(
+          'Já existe uma conta com este nome de empresa.',
+        );
       }
       await client.query('BEGIN');
 
@@ -83,7 +85,7 @@ export class SignupService {
     } catch (e) {
       await client.query('ROLLBACK');
       if (isUniqueViolation(e, 'users_email_lower_idx')) {
-        throw new ConflictException('E-mail ja cadastrado.');
+        throw new ConflictException('E-mail já cadastrado.');
       }
       throw e;
     } finally {

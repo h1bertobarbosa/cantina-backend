@@ -105,7 +105,7 @@ export class ProductsService {
       [id],
     );
     if (!product || product.account_id !== accountId) {
-      throw new NotFoundException('Product not found');
+      throw new NotFoundException('Produto não encontrado.');
     }
     return new OutputProductDto(product);
   }
@@ -122,7 +122,7 @@ export class ProductsService {
       ],
     );
     if (!product) {
-      throw new NotFoundException('Product not found');
+      throw new NotFoundException('Produto não encontrado.');
     }
     return new OutputProductDto(product);
   }
@@ -136,7 +136,7 @@ export class ProductsService {
     } catch (error) {
       if (isForeignKeyViolation(error)) {
         throw new ConflictException(
-          'O produto possui vendas vinculadas e nao pode ser excluido.',
+          'O produto possui vendas vinculadas e não pode ser excluído.',
         );
       }
       throw error;

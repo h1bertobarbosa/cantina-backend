@@ -12,7 +12,7 @@ export class TransactionPaymentMethod {
   private constructor(private readonly value: string) {
     if (!(this.value in TransactionPaymentMethodEnum)) {
       throw new ValidationException(
-        `${this.value} is not a valid TransactionPaymentMethod`,
+        `Método de pagamento inválido: ${this.value}.`,
       );
     }
     this.value = TransactionPaymentMethodEnum[this.value.toUpperCase()];

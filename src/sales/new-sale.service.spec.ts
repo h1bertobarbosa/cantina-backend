@@ -189,10 +189,10 @@ describe('NewSaleService', () => {
   });
 
   it('propagates a failed ledger transaction without independent sale writes', async () => {
-    ledger.addSale.mockRejectedValue(new Error('Product not found'));
+    ledger.addSale.mockRejectedValue(new Error('Produto não encontrado.'));
     await expect(
       service.execute({ ...saleInput, paymentMethod: 'TO_RECEIVE' }),
-    ).rejects.toThrow('Product not found');
+    ).rejects.toThrow('Produto não encontrado.');
     expect(transactionRepository.saveAll).not.toHaveBeenCalled();
     expect(postgresService.query).not.toHaveBeenCalled();
   });

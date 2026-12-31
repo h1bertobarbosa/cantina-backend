@@ -25,7 +25,7 @@ describe('SignupService', () => {
         email: 'ana@example.com',
         password: 'Senha1234',
       }),
-    ).rejects.toThrow(new ConflictException('E-mail ja cadastrado.'));
+    ).rejects.toThrow(new ConflictException('E-mail já cadastrado.'));
 
     expect(client.query).toHaveBeenCalledWith('ROLLBACK');
     expect(client.release).toHaveBeenCalled();

@@ -131,7 +131,7 @@ export class BillingsService {
       [id],
     );
     if (!billing || billing.account_id !== accountId) {
-      throw new NotFoundException('Billing not found');
+      throw new NotFoundException('Fatura não encontrada.');
     }
     return OutputBillingDto.fromTable(billing);
   }
@@ -155,7 +155,7 @@ export class BillingsService {
     ]);
 
     if (!billing) {
-      throw new NotFoundException('Billing not found');
+      throw new NotFoundException('Fatura não encontrada.');
     }
     return {
       client: {
@@ -226,7 +226,7 @@ export class BillingsService {
     );
 
     if (!item || item.account_id !== accountId) {
-      throw new NotFoundException('Billing item not found');
+      throw new NotFoundException('Lançamento da fatura não encontrado.');
     }
 
     const purchasedAt = new Date(`${date.split('T')[0]}T15:00:00Z`);
@@ -262,7 +262,7 @@ export class BillingsService {
         this.logger.log(
           `Billing not found for accountId: ${accountId}, id: ${id}`,
         );
-        throw new NotFoundException('Billing not found');
+        throw new NotFoundException('Fatura não encontrada.');
       }
 
       const { rows: transactions } = await client.query<TransactionTable>(
@@ -321,7 +321,7 @@ export class BillingsService {
       await client.query('ROLLBACK');
       if (isForeignKeyViolation(error)) {
         throw new ConflictException(
-          'A fatura possui registros vinculados e nao pode ser excluida.',
+          'A fatura possui registros vinculados e não pode ser excluída.',
         );
       }
       throw error;

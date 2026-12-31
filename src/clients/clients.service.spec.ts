@@ -292,7 +292,7 @@ describe('ClientsService dependency management', () => {
         service.remove({ id: responsible.id, accountId: 'account-id' }),
       ).rejects.toThrow(
         new ConflictException(
-          'O cliente possui vendas ou faturas vinculadas e nao pode ser excluido.',
+          'O cliente possui vendas ou faturas vinculadas e não pode ser excluído.',
         ),
       );
     },
@@ -329,7 +329,7 @@ describe('ClientsService registerCharge', () => {
         amount: 10,
         description: 'Cobranca',
       }),
-    ).rejects.toThrow(new NotFoundException('Client not found'));
+    ).rejects.toThrow(new NotFoundException('Cliente não encontrado.'));
 
     expect(postgres.query).toHaveBeenCalledTimes(1);
   });
@@ -344,6 +344,6 @@ describe('ClientsService update', () => {
 
     await expect(
       service.update({ id: 'client-id', accountId: 'account-id', name: 'A' }),
-    ).rejects.toThrow(new NotFoundException('Client not found'));
+    ).rejects.toThrow(new NotFoundException('Cliente não encontrado.'));
   });
 });

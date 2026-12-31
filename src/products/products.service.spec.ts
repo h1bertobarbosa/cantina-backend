@@ -30,7 +30,7 @@ describe('ProductsService remove', () => {
 
       await expect(service.remove(input)).rejects.toThrow(
         new ConflictException(
-          'O produto possui vendas vinculadas e nao pode ser excluido.',
+          'O produto possui vendas vinculadas e não pode ser excluído.',
         ),
       );
     },
@@ -89,6 +89,6 @@ describe('ProductsService update', () => {
 
     await expect(
       service.update({ id: 'other', accountId: 'account-id', name: 'X' }),
-    ).rejects.toThrow(new NotFoundException('Product not found'));
+    ).rejects.toThrow(new NotFoundException('Produto não encontrado.'));
   });
 });

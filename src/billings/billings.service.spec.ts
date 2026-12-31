@@ -106,7 +106,7 @@ describe('BillingsService', () => {
       ).rejects.toMatchObject({
         status: 409,
         message:
-          'A fatura possui registros vinculados e nao pode ser excluida.',
+          'A fatura possui registros vinculados e não pode ser excluída.',
       });
       expect(client.query.mock.calls.map(([sql]) => sql)).toContain('ROLLBACK');
       expect(client.query.mock.calls.map(([sql]) => sql)).not.toContain(
@@ -282,7 +282,7 @@ describe('BillingsService', () => {
     );
     await expect(
       service.getLedger({ id: 'billing', accountId: 'account' }),
-    ).rejects.toThrow('Billing not found');
+    ).rejects.toThrow('Fatura não encontrada.');
     expect(pg.query).toHaveBeenCalledTimes(1);
   });
 
