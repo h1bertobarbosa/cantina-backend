@@ -1,7 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail, IsString, IsStrongPassword } from 'class-validator';
+import { CheckSignupInviteDto } from './check-signup-invite.dto';
 
-export class CreateSignupDto {
+export class CreateSignupDto extends CheckSignupInviteDto {
   @IsString()
   @ApiProperty()
   companyName: string;
