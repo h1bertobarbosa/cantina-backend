@@ -91,7 +91,7 @@ export class SalesService {
     queryParts.push(`LIMIT ${perPage}`);
     queryParts.push(`OFFSET ${(page - 1) * perPage}`);
     const finalQuery = queryParts.join(' ');
-    const queryTransactions = `SELECT transactions.*, billing_items.purchased_at FROM ${finalQuery}`;
+    const queryTransactions = `SELECT transactions.*, billing_items.purchased_at, billing_items.billing_id FROM ${finalQuery}`;
     const countTransactions = `SELECT COUNT(DISTINCT transactions.id) FROM ${finalQueryCount}`;
     const [transactions, row] = await Promise.all([
       this.postgresService.query<TransactionTable>(
@@ -116,6 +116,7 @@ export class SalesService {
             transaction.updated_at,
             transaction.payed_at,
             transaction.purchased_at,
+            transaction.billing_id,
           ),
       ),
       meta: {
@@ -128,7 +129,7 @@ export class SalesService {
 
   async findOne({ id, accountId }: InputGetById) {
     const [transaction] = await this.postgresService.query<TransactionTable>(
-      `SELECT transactions.*, billing_items.purchased_at
+      `SELECT transactions.*, billing_items.purchased_at, billing_items.billing_id
        FROM transactions
        LEFT JOIN billing_items ON transactions.id = billing_items.transaction_id
        WHERE transactions.id = $1`,
@@ -147,6 +148,7 @@ export class SalesService {
       transaction.updated_at,
       transaction.payed_at,
       transaction.purchased_at,
+      transaction.billing_id,
     );
   }
 

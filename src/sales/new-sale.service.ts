@@ -59,8 +59,9 @@ export class NewSaleService {
         created_at: Date;
         updated_at: Date;
         purchased_at: Date;
+        billing_id: string;
       }>(
-        `SELECT t.*, bi.purchased_at FROM billing_items bi JOIN transactions t ON t.id = bi.transaction_id WHERE t.id = $1 AND t.account_id = $2`,
+        `SELECT t.*, bi.purchased_at, bi.billing_id FROM billing_items bi JOIN transactions t ON t.id = bi.transaction_id WHERE t.id = $1 AND t.account_id = $2`,
         [billing.saleTransactionId, input.accountId],
       );
       return new OutputSaleDto(
@@ -76,6 +77,7 @@ export class NewSaleService {
         transaction.updated_at,
         undefined,
         transaction.purchased_at,
+        transaction.billing_id,
       );
     }
     const products = await Promise.all(
