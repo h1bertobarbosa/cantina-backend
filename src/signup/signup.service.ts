@@ -44,7 +44,9 @@ export class SignupService {
       );
 
       if (res.rows[0].count > 0) {
-        throw new BadRequestException('Account already exists');
+        throw new BadRequestException(
+          'Ja existe uma conta com este nome de empresa.',
+        );
       }
       await client.query('BEGIN');
 

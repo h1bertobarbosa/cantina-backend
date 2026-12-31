@@ -198,7 +198,7 @@ export class BillingLedgerService {
         (input.amount < 0 || !this.isMoney(input.amount)))
     ) {
       throw new BadRequestException(
-        'Invalid billing description or initial amount',
+        'Descricao ou valor inicial da fatura invalido.',
       );
     }
     return this.withTransaction(async (client) => {
@@ -212,7 +212,7 @@ export class BillingLedgerService {
 
       if (activeBilling) {
         throw new ConflictException({
-          message: 'Client already has an active billing.',
+          message: 'O cliente ja possui uma fatura ativa.',
           activeBillingId: activeBilling.id,
         });
       }
@@ -299,14 +299,16 @@ export class BillingLedgerService {
       Number(input.amount) <= 0 ||
       !this.isMoney(input.amount)
     ) {
-      throw new BadRequestException('Credit amount must be greater than zero');
+      throw new BadRequestException(
+        'O valor do credito deve ser maior que zero.',
+      );
     }
     if (
       !['PIX', 'CREDIT_CARD', 'DEBIT_CARD', 'BOLETO', 'CASH'].includes(
         input.paymentMethod,
       )
     ) {
-      throw new BadRequestException('Invalid credit payment method');
+      throw new BadRequestException('Metodo de pagamento do credito invalido.');
     }
 
     return this.withTransaction(async (client) => {
@@ -323,7 +325,8 @@ export class BillingLedgerService {
       );
       const transactionId = this.generateId();
       const description =
-        input.description || `Crédito de R$ ${Number(input.amount).toFixed(2)}`;
+        input.description ||
+        `Crédito de R$ ${Number(input.amount).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
       const billingItemId = this.generateId();
       await client.query(
@@ -406,16 +409,18 @@ export class BillingLedgerService {
     input: AddBillingSaleInput,
   ): Promise<BillingsTable & { saleTransactionId: string }> {
     if (!Array.isArray(input.items) || !input.items.length) {
-      throw new BadRequestException('Sale must have at least one item');
+      throw new BadRequestException('A venda deve ter ao menos um item.');
     }
 
     input.items.forEach((item) => {
       if (!item || typeof item !== 'object' || !item.productId) {
-        throw new BadRequestException('Sale item product is required');
+        throw new BadRequestException(
+          'Informe o produto de cada item da venda.',
+        );
       }
       if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
         throw new BadRequestException(
-          'Sale item quantity must be greater than zero',
+          'A quantidade de cada item deve ser maior que zero.',
         );
       }
 
@@ -426,7 +431,7 @@ export class BillingLedgerService {
         !this.isMoney(Math.round(item.price * item.quantity * 100) / 100)
       ) {
         throw new BadRequestException(
-          'Sale item price must be greater than zero',
+          'O preco de cada item deve ser maior que zero.',
         );
       }
     });
@@ -537,7 +542,7 @@ export class BillingLedgerService {
     const reason = input.reason?.trim();
 
     if (!reason) {
-      throw new BadRequestException('Reversal reason is required');
+      throw new BadRequestException('Informe o motivo do estorno.');
     }
 
     return this.withTransaction(async (client) => {
@@ -550,7 +555,7 @@ export class BillingLedgerService {
       const item = await this.getBillingItemForUpdate(input, client);
 
       if (item.reversal_of_item_id) {
-        throw new BadRequestException('Reversal items cannot be reversed');
+        throw new BadRequestException('Um estorno nao pode ser estornado.');
       }
 
       const existingReversal = await this.getExistingReversalItemId(
@@ -560,7 +565,7 @@ export class BillingLedgerService {
 
       if (existingReversal) {
         throw new ConflictException({
-          message: 'Billing item already reversed.',
+          message: 'Este lancamento ja foi estornado.',
           reversalItemId: existingReversal,
         });
       }
@@ -712,7 +717,7 @@ export class BillingLedgerService {
       !(input.amount > 0) ||
       !this.isMoney(input.amount)
     ) {
-      throw new BadRequestException('Invalid debit amount or description');
+      throw new BadRequestException('Valor ou descricao do debito invalido.');
     }
 
     const transactionId = this.generateId();
@@ -802,7 +807,7 @@ export class BillingLedgerService {
       const financialOwnerId = consumer.responsible_client_id || consumer.id;
       if (financialOwnerId !== billing.client_id) {
         throw new BadRequestException(
-          'Consumer does not belong to the billing owner',
+          'O consumidor nao pertence ao titular da fatura.',
         );
       }
 
@@ -810,7 +815,7 @@ export class BillingLedgerService {
     }
 
     if (!input.clientId) {
-      throw new BadRequestException('Client is required for sale billing');
+      throw new BadRequestException('Informe o cliente da venda.');
     }
 
     const consumer = await this.getClient(
@@ -899,7 +904,7 @@ export class BillingLedgerService {
     );
 
     if (!billing || billing.account_id !== accountId) {
-      throw new NotFoundException('Billing not found');
+      throw new NotFoundException('Fatura nao encontrada.');
     }
 
     return billing;
@@ -923,7 +928,7 @@ export class BillingLedgerService {
     );
 
     if (!aClient || aClient.account_id !== accountId) {
-      throw new NotFoundException('Client not found');
+      throw new NotFoundException('Cliente nao encontrado.');
     }
 
     return aClient;
@@ -945,7 +950,7 @@ export class BillingLedgerService {
     );
 
     if (!product || product.account_id !== accountId) {
-      throw new NotFoundException('Product not found');
+      throw new NotFoundException('Produto nao encontrado.');
     }
 
     return new Product(product);
@@ -979,7 +984,7 @@ export class BillingLedgerService {
     );
 
     if (!item) {
-      throw new NotFoundException('Billing item not found');
+      throw new NotFoundException('Lancamento da fatura nao encontrado.');
     }
 
     return item;
@@ -1065,7 +1070,9 @@ export class BillingLedgerService {
 
   private assertBillingIsMutable(billing: BillingsTable) {
     if (!['OPEN', 'PARTIAL', 'CREDIT_BALANCE'].includes(billing.status)) {
-      throw new BadRequestException('Billing is not open or partial');
+      throw new BadRequestException(
+        'Esta fatura nao aceita novos lancamentos.',
+      );
     }
   }
 

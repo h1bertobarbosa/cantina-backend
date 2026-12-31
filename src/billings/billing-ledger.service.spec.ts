@@ -390,7 +390,7 @@ describe('BillingLedgerService', () => {
         clientId: 'client-id',
         description: 'Fatura nova',
       }),
-    ).rejects.toThrow('Client not found');
+    ).rejects.toThrow('Cliente nao encontrado.');
     expect(client.query.mock.calls.map(([sql]) => sql)).toContain('ROLLBACK');
   });
 
@@ -526,7 +526,7 @@ describe('BillingLedgerService', () => {
           userName: 'Operator',
           userEmail: 'operator@test.local',
         }),
-      ).rejects.toThrow('Credit amount must be greater than zero');
+      ).rejects.toThrow('O valor do credito deve ser maior que zero.');
       expect(postgresService.getClient).not.toHaveBeenCalled();
     },
   );
@@ -542,7 +542,7 @@ describe('BillingLedgerService', () => {
         userName: 'Operator',
         userEmail: 'operator@test.local',
       }),
-    ).rejects.toThrow('Invalid credit payment method');
+    ).rejects.toThrow('Metodo de pagamento do credito invalido.');
     expect(postgresService.getClient).not.toHaveBeenCalled();
   });
 
@@ -608,7 +608,7 @@ describe('BillingLedgerService', () => {
         'account-id',
         'client-id',
         'Client Name',
-        'Crédito de R$ 40.00',
+        'Crédito de R$ 40,00',
         'PIX',
         40,
         1,
@@ -743,7 +743,7 @@ describe('BillingLedgerService', () => {
         userName: 'User Name',
         userEmail: 'user@example.com',
       }),
-    ).rejects.toThrow('Credit amount must be greater than zero');
+    ).rejects.toThrow('O valor do credito deve ser maior que zero.');
 
     expect(postgresService.getClient).not.toHaveBeenCalled();
   });
@@ -763,7 +763,7 @@ describe('BillingLedgerService', () => {
         userName: 'User Name',
         userEmail: 'user@example.com',
       }),
-    ).rejects.toThrow('Billing is not open or partial');
+    ).rejects.toThrow('Esta fatura nao aceita novos lancamentos.');
     expect(client.query.mock.calls.map(([sql]) => sql)).toContain('ROLLBACK');
   });
 
@@ -966,7 +966,7 @@ describe('BillingLedgerService', () => {
         userName: 'User Name',
         userEmail: 'user@example.com',
       }),
-    ).rejects.toThrow('Consumer does not belong to the billing owner');
+    ).rejects.toThrow('O consumidor nao pertence ao titular da fatura.');
     expect(client.query).toHaveBeenLastCalledWith('ROLLBACK');
     expect(
       client.query.mock.calls.some(([sql]) =>
@@ -1164,7 +1164,7 @@ describe('BillingLedgerService', () => {
                 });
       await expect(result).rejects.toMatchObject({
         status: 404,
-        message: 'Billing not found',
+        message: 'Fatura nao encontrada.',
       });
       expect(client.query).toHaveBeenCalledTimes(3);
       expect(client.query.mock.calls[1][0]).toContain('FROM billings');
@@ -1350,7 +1350,7 @@ describe('BillingLedgerService', () => {
         userName: 'User Name',
         userEmail: 'user@example.com',
       }),
-    ).rejects.toThrow('Billing is not open or partial');
+    ).rejects.toThrow('Esta fatura nao aceita novos lancamentos.');
     expect(client.query.mock.calls.map(([sql]) => sql)).toContain('ROLLBACK');
   });
 
@@ -1372,7 +1372,7 @@ describe('BillingLedgerService', () => {
         userName: 'User Name',
         userEmail: 'user@example.com',
       }),
-    ).rejects.toThrow('Product not found');
+    ).rejects.toThrow('Produto nao encontrado.');
     expect(client.query.mock.calls.map(([sql]) => sql)).toContain('ROLLBACK');
   });
 
@@ -1386,7 +1386,7 @@ describe('BillingLedgerService', () => {
         userName: 'User Name',
         userEmail: 'user@example.com',
       }),
-    ).rejects.toThrow('Sale item quantity must be greater than zero');
+    ).rejects.toThrow('A quantidade de cada item deve ser maior que zero.');
 
     await expect(
       service.addSale({
@@ -1397,7 +1397,7 @@ describe('BillingLedgerService', () => {
         userName: 'User Name',
         userEmail: 'user@example.com',
       }),
-    ).rejects.toThrow('Sale item price must be greater than zero');
+    ).rejects.toThrow('O preco de cada item deve ser maior que zero.');
     expect(postgresService.getClient).not.toHaveBeenCalled();
   });
 
@@ -1610,7 +1610,7 @@ describe('BillingLedgerService', () => {
         userName: 'User Name',
         userEmail: 'user@example.com',
       }),
-    ).rejects.toThrow('Reversal reason is required');
+    ).rejects.toThrow('Informe o motivo do estorno.');
     expect(postgresService.getClient).not.toHaveBeenCalled();
   });
 
@@ -1666,7 +1666,7 @@ describe('BillingLedgerService', () => {
         userName: 'User Name',
         userEmail: 'user@example.com',
       }),
-    ).rejects.toThrow('Billing item not found');
+    ).rejects.toThrow('Lancamento da fatura nao encontrado.');
     expect(client.query.mock.calls.map(([sql]) => sql)).toContain('ROLLBACK');
   });
 
@@ -1685,7 +1685,7 @@ describe('BillingLedgerService', () => {
         userName: 'User Name',
         userEmail: 'user@example.com',
       }),
-    ).rejects.toThrow('Billing is not open or partial');
+    ).rejects.toThrow('Esta fatura nao aceita novos lancamentos.');
     expect(client.query.mock.calls.map(([sql]) => sql)).toContain('ROLLBACK');
   });
 

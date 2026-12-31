@@ -111,7 +111,7 @@ export class UsersService {
       [id],
     );
     if (!user || user.account_id !== accountId) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException('Usuario nao encontrado.');
     }
     return OutputUserDto.fromTable(user);
   }
@@ -128,14 +128,14 @@ export class UsersService {
       ],
     );
     if (!user || user.account_id !== updateUserDto.accountId) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException('Usuario nao encontrado.');
     }
     return OutputUserDto.fromTable(user);
   }
 
   async remove({ id, accountId, currentUserId }: InputRemoveUser) {
     if (id === currentUserId) {
-      throw new BadRequestException('You cannot delete your own user');
+      throw new BadRequestException('Voce nao pode excluir o proprio usuario.');
     }
 
     await this.postgresService.query<UsersTable>(
@@ -155,7 +155,7 @@ export class UsersService {
       ],
     );
     if (!user || user.account_id !== updateUserDto.accountId) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException('Usuario nao encontrado.');
     }
     return OutputUserDto.fromTable(user);
   }

@@ -3,7 +3,7 @@ import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
 export class CreateSigninDto {
   @ApiProperty()
-  @IsEmail()
+  @IsEmail({}, { message: 'Informe um e-mail valido.' })
   email: string;
   @ApiProperty()
   @IsString()

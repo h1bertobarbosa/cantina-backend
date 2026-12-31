@@ -89,6 +89,6 @@ describe('ProductsService update', () => {
 
     await expect(
       service.update({ id: 'other', accountId: 'account-id', name: 'X' }),
-    ).rejects.toThrow(new NotFoundException('Product not found'));
+    ).rejects.toThrow(new NotFoundException('Produto nao encontrado.'));
   });
 });

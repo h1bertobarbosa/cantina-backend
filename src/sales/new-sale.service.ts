@@ -131,7 +131,7 @@ export class NewSaleService {
       [id],
     );
     if (!product || product.account_id !== accountId)
-      throw new NotFoundException('Product not found');
+      throw new NotFoundException('Produto nao encontrado.');
     return new Product(product);
   }
   private async getClientName(id: string, accountId: string): Promise<string> {
@@ -140,7 +140,7 @@ export class NewSaleService {
       [id],
     );
     if (!client || client.account_id !== accountId)
-      throw new NotFoundException('Client not found');
+      throw new NotFoundException('Cliente nao encontrado.');
     return client.name;
   }
   private async logCreateSale(

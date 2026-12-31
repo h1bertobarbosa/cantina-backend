@@ -282,7 +282,7 @@ describe('BillingsService', () => {
     );
     await expect(
       service.getLedger({ id: 'billing', accountId: 'account' }),
-    ).rejects.toThrow('Billing not found');
+    ).rejects.toThrow('Fatura nao encontrada.');
     expect(pg.query).toHaveBeenCalledTimes(1);
   });
 

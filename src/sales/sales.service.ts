@@ -132,7 +132,7 @@ export class SalesService {
       [id],
     );
     if (!transaction || transaction.account_id !== accountId) {
-      throw new NotFoundException('Transaction not found');
+      throw new NotFoundException('Venda nao encontrada.');
     }
     return OutputSaleDto.fromTable(transaction);
   }
@@ -144,7 +144,7 @@ export class SalesService {
     );
 
     if (!transaction || transaction.account_id !== accountId) {
-      throw new NotFoundException('Transaction not found');
+      throw new NotFoundException('Venda nao encontrada.');
     }
 
     const [billingItem] = await this.postgresService.query<BillingItemsTable>(

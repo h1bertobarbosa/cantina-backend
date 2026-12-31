@@ -13,7 +13,7 @@ describe('Billing conflict responses', () => {
     };
     new HttpExceptionFilter({ log: jest.fn() } as never).catch(
       new ConflictException({
-        message: 'Client already has an active billing.',
+        message: 'O cliente ja possui uma fatura ativa.',
         activeBillingId: 'active-id',
       }),
       host as unknown as ArgumentsHost,
@@ -22,7 +22,7 @@ describe('Billing conflict responses', () => {
     expect(json).toHaveBeenCalledWith(
       expect.objectContaining({
         statusCode: 409,
-        message: 'Client already has an active billing.',
+        message: 'O cliente ja possui uma fatura ativa.',
         activeBillingId: 'active-id',
       }),
     );

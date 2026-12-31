@@ -329,7 +329,7 @@ describe('ClientsService registerCharge', () => {
         amount: 10,
         description: 'Cobranca',
       }),
-    ).rejects.toThrow(new NotFoundException('Client not found'));
+    ).rejects.toThrow(new NotFoundException('Cliente nao encontrado.'));
 
     expect(postgres.query).toHaveBeenCalledTimes(1);
   });
@@ -344,6 +344,6 @@ describe('ClientsService update', () => {
 
     await expect(
       service.update({ id: 'client-id', accountId: 'account-id', name: 'A' }),
-    ).rejects.toThrow(new NotFoundException('Client not found'));
+    ).rejects.toThrow(new NotFoundException('Cliente nao encontrado.'));
   });
 });
