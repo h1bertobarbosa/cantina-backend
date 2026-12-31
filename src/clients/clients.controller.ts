@@ -5,6 +5,7 @@ import {
   Get,
   Query,
   Param,
+  ParseUUIDPipe,
   Put,
   Delete,
   HttpStatus,
@@ -59,12 +60,15 @@ export class ClientsController {
   }
 
   @Get(':id')
-  findOne(@User() user: UserSession, @Param('id') id: string) {
+  findOne(@User() user: UserSession, @Param('id', ParseUUIDPipe) id: string) {
     return this.clientsService.findOne({ id, accountId: user.accountId });
   }
 
   @Get(':id/dependencies')
-  findDependencyDetails(@User() user: UserSession, @Param('id') id: string) {
+  findDependencyDetails(
+    @User() user: UserSession,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.clientsService.findDependencyDetails({
       id,
       accountId: user.accountId,
@@ -74,7 +78,7 @@ export class ClientsController {
   @Post(':id/dependents')
   addDependent(
     @User() user: UserSession,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: ManageClientDependencyDto,
   ) {
     return this.clientsService.addDependent({
@@ -90,8 +94,8 @@ export class ClientsController {
   @Delete(':id/dependents/:dependentId')
   removeDependent(
     @User() user: UserSession,
-    @Param('id') id: string,
-    @Param('dependentId') dependentId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('dependentId', ParseUUIDPipe) dependentId: string,
   ) {
     return this.clientsService.removeDependent({
       accountId: user.accountId,
@@ -106,7 +110,7 @@ export class ClientsController {
   @Put(':id')
   async update(
     @User() user: UserSession,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() updateClientDto: UpdateClientDto,
   ) {
     return this.clientsService.update({
@@ -117,14 +121,17 @@ export class ClientsController {
   }
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async remove(@User() user: UserSession, @Param('id') id: string) {
+  async remove(
+    @User() user: UserSession,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     await this.clientsService.remove({ id, accountId: user.accountId });
   }
 
   @Post(':id/register-charge')
   async registerCharge(
     @User() user: UserSession,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: CreateChargeDto,
   ) {
     return this.clientsService.registerCharge({

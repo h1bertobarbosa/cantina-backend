@@ -11,12 +11,12 @@ import {
   Min,
   IsOptional,
   IsString,
+  IsUUID,
 } from 'class-validator';
 
 class Item {
   @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
+  @IsUUID()
   productId: string;
   @ApiProperty()
   @IsNumber({ maxDecimalPlaces: 2 })
@@ -37,8 +37,7 @@ export class CreateSaleDto {
   @Type(() => Item)
   items: Item[];
   @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
+  @IsUUID()
   clientId: string;
   @ApiProperty()
   @IsString()

@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Min } from 'class-validator';
+import { IsInt, IsOptional, Min, IsUUID, IsDateString } from 'class-validator';
 
 export class QuerySaleDto {
   @ApiPropertyOptional()
@@ -8,18 +8,22 @@ export class QuerySaleDto {
   search?: string;
   @ApiPropertyOptional()
   @IsOptional()
+  @IsUUID()
   clientId?: string;
   @ApiPropertyOptional()
   @IsOptional()
   amount?: number;
   @ApiPropertyOptional()
   @IsOptional()
+  @IsDateString()
   createdAt?: Date;
   @ApiPropertyOptional()
   @IsOptional()
+  @IsDateString()
   purchasedAt?: Date;
   @ApiPropertyOptional()
   @IsOptional()
+  @IsDateString()
   payedAt?: Date;
   @ApiPropertyOptional()
   @IsOptional()

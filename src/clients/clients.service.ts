@@ -259,8 +259,8 @@ export class ClientsService {
   }
 
   async update(updateProductDto: UpdateClientDto) {
-    const row = await this.postgresService.query<ClientTable>(
-      `UPDATE clients SET name = $1, phone = $2, updated_at = $3, email = $4 WHERE id = $5 AND account_id = $6 RETURNING *`,
+    const [client] = await this.postgresService.query<ClientTable>(
+      `UPDATE clients SET name = COALESCE($1, name), phone = COALESCE($2, phone), updated_at = $3, email = COALESCE($4, email) WHERE id = $5 AND account_id = $6 RETURNING *`,
       [
         updateProductDto.name,
         updateProductDto.phone,
@@ -270,7 +270,10 @@ export class ClientsService {
         updateProductDto.accountId,
       ],
     );
-    return new OutputClientDto(row[0]);
+    if (!client) {
+      throw new NotFoundException('Client not found');
+    }
+    return new OutputClientDto(client);
   }
   async remove({ id, accountId }: InputGetById) {
     const [client] = await this.postgresService.query<ClientTable>(

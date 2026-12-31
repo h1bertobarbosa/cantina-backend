@@ -76,4 +76,22 @@ describe('DashboardService', () => {
       );
     }
   });
+
+  it('sums the sale amount once and ignores payments and reversals in total sales', async () => {
+    postgresService.query.mockResolvedValue([{ total: '12.00' }]);
+
+    await expect(
+      service.getTotalSales({
+        accountId: 'account-1',
+        paymentMethod: 'PIX',
+        startDate: '2026-07-22',
+      }),
+    ).resolves.toEqual({ total: 12 });
+
+    const [sql, params] = postgresService.query.mock.calls[0];
+    expect(sql).not.toContain('quantity');
+    expect(sql).toContain('transactions.product_id IS NOT NULL');
+    expect(sql).toContain('billing_items.reversal_of_item_id IS NULL');
+    expect(params).toEqual(['account-1', 'PIX', '2026-07-22 00:00:00']);
+  });
 });

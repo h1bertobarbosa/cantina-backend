@@ -8,9 +8,13 @@ import {
 
 describe('Financial request validation', () => {
   const pipe = new ValidationPipe({ transform: true, whitelist: true });
-  const validItem = { productId: 'product', price: 10, quantity: 2 };
+  const validItem = {
+    productId: '01a2c974-9ef4-755c-94f8-b403e15b9ada',
+    price: 10,
+    quantity: 2,
+  };
   const sale = {
-    clientId: 'client',
+    clientId: '01a2c974-9ef4-755c-94f8-b403e15b9adb',
     paymentMethod: 'TO_RECEIVE',
     items: [validItem],
   };
@@ -62,9 +66,21 @@ describe('Financial request validation', () => {
     ).rejects.toMatchObject({ status: 400 });
     await expect(
       transform(
-        { clientId: 'client', description: 'Opening', amount: -1 },
+        {
+          clientId: '01a2c974-9ef4-755c-94f8-b403e15b9adb',
+          description: 'Opening',
+          amount: -1,
+        },
         CreateManagedBillingDto,
       ),
     ).rejects.toMatchObject({ status: 400 });
+  });
+  it.each([
+    [{ ...sale, clientId: 'abc' }],
+    [{ ...sale, items: [{ ...validItem, productId: 'abc' }] }],
+  ])('rejects malformed ids with HTTP 400: %j', async (payload) => {
+    await expect(transform(payload, CreateSaleDto)).rejects.toMatchObject({
+      status: 400,
+    });
   });
 });

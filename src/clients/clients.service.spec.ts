@@ -334,3 +334,16 @@ describe('ClientsService registerCharge', () => {
     expect(postgres.query).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('ClientsService update', () => {
+  it('answers 404 when no client of the account is updated', async () => {
+    const postgres = { query: jest.fn().mockResolvedValueOnce([]) };
+    const service = new ClientsService(postgres as never, {
+      generate: jest.fn(),
+    });
+
+    await expect(
+      service.update({ id: 'client-id', accountId: 'account-id', name: 'A' }),
+    ).rejects.toThrow(new NotFoundException('Client not found'));
+  });
+});

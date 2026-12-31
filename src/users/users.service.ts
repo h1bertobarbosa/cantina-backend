@@ -118,7 +118,7 @@ export class UsersService {
 
   async update(updateUserDto: UpdateUserDto) {
     const [user] = await this.saveUser(
-      `UPDATE users SET name = $1, email = $2, updated_at = $3 WHERE id = $4 AND account_id = $5 RETURNING *`,
+      `UPDATE users SET name = COALESCE($1, name), email = COALESCE($2, email), updated_at = $3 WHERE id = $4 AND account_id = $5 RETURNING *`,
       [
         updateUserDto.name,
         updateUserDto.email,

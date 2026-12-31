@@ -11,6 +11,7 @@ import {
   MaxLength,
   IsOptional,
   IsString,
+  IsUUID,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -18,8 +19,7 @@ import { TransactionPaymentMethodEnum } from 'src/transactions/value-objects/tra
 
 export class CreateManagedBillingDto {
   @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
+  @IsUUID()
   clientId: string;
 
   @ApiProperty()
@@ -79,8 +79,7 @@ export class AddBillingCreditDto {
 
 class ManagedBillingSaleItemDto {
   @ApiProperty()
-  @IsString()
-  @IsNotEmpty()
+  @IsUUID()
   productId: string;
 
   @ApiProperty()
@@ -109,8 +108,7 @@ export class AddBillingSaleDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsString()
-  @IsNotEmpty()
+  @IsUUID()
   clientId?: string;
 }
 

@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Min } from 'class-validator';
+import { IsInt, IsOptional, Min, IsUUID, IsDateString } from 'class-validator';
 
 export class QueryHistoryChargeDto {
   @ApiPropertyOptional()
@@ -8,12 +8,15 @@ export class QueryHistoryChargeDto {
   search?: string;
   @ApiPropertyOptional()
   @IsOptional()
+  @IsUUID()
   clientId?: string;
   @ApiPropertyOptional()
   @IsOptional()
+  @IsDateString()
   startDate?: string;
   @ApiPropertyOptional()
   @IsOptional()
+  @IsDateString()
   endDate?: string;
   @ApiPropertyOptional()
   @IsOptional()

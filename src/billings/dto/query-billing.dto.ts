@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Min } from 'class-validator';
+import { IsInt, IsOptional, Min, IsUUID } from 'class-validator';
 import { TransactionPaymentMethodEnum } from '../../transactions/value-objects/transaction-payment-method.vo';
 
 export class QueryBillingDto {
@@ -9,6 +9,7 @@ export class QueryBillingDto {
   search?: string;
   @ApiPropertyOptional()
   @IsOptional()
+  @IsUUID()
   clientId?: string;
   @ApiPropertyOptional()
   @IsOptional()

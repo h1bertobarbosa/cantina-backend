@@ -63,22 +63,25 @@ describe('NewSaleService', () => {
       }),
     };
     transactionRepository = {
-      save: jest.fn((transaction: Transaction) =>
+      save: jest.fn(),
+      saveAll: jest.fn((transactions: Transaction[]) =>
         Promise.resolve(
-          Transaction.getInstance({
-            id: 'transaction-id',
-            account_id: transaction.getAccountId(),
-            client_id: transaction.getClientId(),
-            product_id: transaction.getProductId(),
-            client_name: transaction.getClientName(),
-            description: transaction.getDescription(),
-            payment_method: transaction.getPaymentMethod(),
-            amount: transaction.getAmount(),
-            quantity: transaction.getQuantity(),
-            payed_at: transaction.getPayedAt(),
-            created_at: new Date('2026-08-29T12:00:00.000Z'),
-            updated_at: new Date('2026-08-29T12:00:00.000Z'),
-          }),
+          transactions.map((transaction) =>
+            Transaction.getInstance({
+              id: 'transaction-id',
+              account_id: transaction.getAccountId(),
+              client_id: transaction.getClientId(),
+              product_id: transaction.getProductId(),
+              client_name: transaction.getClientName(),
+              description: transaction.getDescription(),
+              payment_method: transaction.getPaymentMethod(),
+              amount: transaction.getAmount(),
+              quantity: transaction.getQuantity(),
+              payed_at: transaction.getPayedAt(),
+              created_at: new Date('2026-08-29T12:00:00.000Z'),
+              updated_at: new Date('2026-08-29T12:00:00.000Z'),
+            }),
+          ),
         ),
       ),
     };
@@ -175,7 +178,7 @@ describe('NewSaleService', () => {
       'transaction-id',
       'account-id',
     ]);
-    expect(transactionRepository.save).not.toHaveBeenCalled();
+    expect(transactionRepository.saveAll).not.toHaveBeenCalled();
     expect(
       postgresService.query.mock.calls.every(([sql]) =>
         sql.startsWith('SELECT'),
@@ -188,7 +191,7 @@ describe('NewSaleService', () => {
     await expect(
       service.execute({ ...saleInput, paymentMethod: 'TO_RECEIVE' }),
     ).rejects.toThrow('Product not found');
-    expect(transactionRepository.save).not.toHaveBeenCalled();
+    expect(transactionRepository.saveAll).not.toHaveBeenCalled();
     expect(postgresService.query).not.toHaveBeenCalled();
   });
 

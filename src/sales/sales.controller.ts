@@ -4,6 +4,7 @@ import {
   Post,
   Body,
   Param,
+  ParseUUIDPipe,
   Delete,
   Query,
   HttpCode,
@@ -46,12 +47,18 @@ export class SalesController {
   }
 
   @Get(':id')
-  async findOne(@User() user: UserSession, @Param('id') id: string) {
+  async findOne(
+    @User() user: UserSession,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.salesService.findOne({ id, accountId: user.accountId });
   }
 
   @Delete(':id')
-  async remove(@User() user: UserSession, @Param('id') id: string) {
+  async remove(
+    @User() user: UserSession,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     await this.salesService.remove({ id, accountId: user.accountId });
   }
 }

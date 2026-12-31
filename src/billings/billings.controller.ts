@@ -4,6 +4,7 @@ import {
   Body,
   Patch,
   Param,
+  ParseUUIDPipe,
   Query,
   Delete,
   Post,
@@ -45,7 +46,7 @@ export class BillingsController {
   }
 
   @Get(':id/ledger')
-  ledger(@Param('id') id: string, @User() user: UserSession) {
+  ledger(@Param('id', ParseUUIDPipe) id: string, @User() user: UserSession) {
     return this.billingsService.getLedger({
       accountId: user.accountId,
       id,
@@ -54,7 +55,7 @@ export class BillingsController {
 
   @Post(':id/debits')
   debit(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @User() user: UserSession,
     @Body() body: AddBillingDebitDto,
   ) {
@@ -70,7 +71,7 @@ export class BillingsController {
 
   @Post(':id/credits')
   credit(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @User() user: UserSession,
     @Body() body: AddBillingCreditDto,
   ) {
@@ -86,7 +87,7 @@ export class BillingsController {
 
   @Post(':id/sales')
   sale(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @User() user: UserSession,
     @Body() body: AddBillingSaleDto,
   ) {
@@ -104,8 +105,8 @@ export class BillingsController {
 
   @Post(':id/items/:itemId/reversal')
   reversal(
-    @Param('id') id: string,
-    @Param('itemId') itemId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('itemId', ParseUUIDPipe) itemId: string,
     @User() user: UserSession,
     @Body() body: ReverseBillingItemDto,
   ) {
@@ -129,7 +130,7 @@ export class BillingsController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string, @User() user) {
+  findOne(@Param('id', ParseUUIDPipe) id: string, @User() user) {
     return this.billingsService.findOne({
       accountId: user.accountId,
       id,
@@ -137,7 +138,7 @@ export class BillingsController {
   }
   // /billings/{id}/receipt-details
   @Get(':id/receipt-details')
-  receiptDetails(@Param('id') id: string, @User() user) {
+  receiptDetails(@Param('id', ParseUUIDPipe) id: string, @User() user) {
     return this.billingsService.receiptDetails({
       accountId: user.accountId,
       id,
@@ -147,7 +148,7 @@ export class BillingsController {
   @Patch(':id/pay')
   async payBilling(
     @User() user: UserSession,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() updateBillingDto: PayBillingDto,
   ) {
     return this.ledgerService.addCredit({
@@ -161,7 +162,10 @@ export class BillingsController {
   }
 
   @Get(':id/items')
-  async billingItems(@Param('id') id: string, @User() user: UserSession) {
+  async billingItems(
+    @Param('id', ParseUUIDPipe) id: string,
+    @User() user: UserSession,
+  ) {
     return this.billingsService.getBillingItems({
       accountId: user.accountId,
       id,
@@ -170,7 +174,7 @@ export class BillingsController {
 
   @Patch('items/:id/update-purchase-date')
   async updatePurchaseDate(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() updateBillingDto: UpdatePurchaseDateDto,
     @User() user: UserSession,
   ) {
@@ -183,7 +187,7 @@ export class BillingsController {
 
   @Delete(':id')
   async delete(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: DeleteBillingDto,
     @User() user: UserSession,
   ) {
