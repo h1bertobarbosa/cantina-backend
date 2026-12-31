@@ -857,7 +857,7 @@ describe('BillingLedgerService', () => {
         'client-id',
         'product-id',
         'Client Name',
-        '2 x R$ 10 - Acai',
+        '2 x R$ 10,00 - Acai',
         'TO_RECEIVE',
         20,
         2,
@@ -938,7 +938,7 @@ describe('BillingLedgerService', () => {
         'dependent-id',
         'product-id',
         'Dependent Name',
-        '2 x R$ 10 - Acai',
+        '2 x R$ 10,00 - Acai',
         'TO_RECEIVE',
         20,
         2,
@@ -1074,9 +1074,9 @@ describe('BillingLedgerService', () => {
   });
 
   it.each([
-    [new Date(2027, 0, 15), 'Fatura mes: 1/2027'],
-    [new Date(2026, 10, 29), 'Fatura mes: 11/2026'],
-    [new Date(2026, 11, 31), 'Fatura mes: 12/2026'],
+    [new Date(2027, 0, 15), 'Fatura mês: 1/2027'],
+    [new Date(2026, 10, 29), 'Fatura mês: 11/2026'],
+    [new Date(2026, 11, 31), 'Fatura mês: 12/2026'],
   ])(
     'creates an active billing in the same transaction when sale client has none (%s)',
     async (today, description) => {
