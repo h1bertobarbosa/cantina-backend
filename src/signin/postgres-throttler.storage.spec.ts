@@ -2,9 +2,12 @@ import { PostgresThrottlerStorage } from './postgres-throttler.storage';
 
 describe('PostgresThrottlerStorage', () => {
   const query = jest.fn();
-  const storage = new PostgresThrottlerStorage({ query } as never);
+  let storage: PostgresThrottlerStorage;
 
-  beforeEach(() => query.mockReset());
+  beforeEach(() => {
+    query.mockReset();
+    storage = new PostgresThrottlerStorage({ query } as never);
+  });
 
   it.each([
     [10, false, 0],
@@ -19,6 +22,26 @@ describe('PostgresThrottlerStorage', () => {
       timeToBlockExpire: wait,
     });
     expect(query).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a blocked key without the database until the window ends', async () => {
+    jest.useFakeTimers();
+    query.mockResolvedValue([{ hits: 11, seconds: 42 }]);
+    await storage.increment('blocked', 60_000, 10);
+
+    jest.advanceTimersByTime(40_000);
+    await expect(storage.increment('blocked', 60_000, 10)).resolves.toEqual({
+      totalHits: 11,
+      timeToExpire: 2,
+      isBlocked: true,
+      timeToBlockExpire: 2,
+    });
+    expect(query).toHaveBeenCalledTimes(1);
+
+    jest.advanceTimersByTime(2_000);
+    await storage.increment('blocked', 60_000, 10);
+    expect(query).toHaveBeenCalledTimes(2);
+    jest.useRealTimers();
   });
 
   it('removes expired records when a new window starts', async () => {

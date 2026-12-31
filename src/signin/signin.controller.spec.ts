@@ -51,6 +51,15 @@ describe('SigninController rate limit', () => {
     await signin('ana@example.com', '203.0.113.2').expect(201);
   });
 
+  it('caps the attempts for an e-mail coming from many addresses', async () => {
+    for (let attempt = 0; attempt < 50; attempt++) {
+      await signin('ana@example.com', `203.0.113.${attempt}`).expect(201);
+    }
+
+    await signin('ana@example.com', '203.0.113.200').expect(429);
+    await signin('bia@example.com', '203.0.113.200').expect(201);
+  });
+
   it('blocks who tries many e-mails, even forging the address', async () => {
     for (let attempt = 0; attempt < 30; attempt++) {
       await signin(`user${attempt}@example.com`).expect(201);
