@@ -35,6 +35,7 @@ Resumo: cada feature é um `NestModule` próprio (controller + service + DTOs + 
 | `src/logs/` | Consulta de logs de auditoria (tabela `logs`): `GET /logs` (paginado e filtrável) e `GET /logs/accounts`, com SQL inline. Acesso restrito ao papel `auditor` (`@Roles`) e **entre contas** — exceção à regra de multi-tenancy; não replicar em outros módulos. Não confundir com `src/logger/` |
 | `src/filters/`, `src/exceptions/` | `HttpExceptionFilter` global e `ValidationException` (400, usada só no value object `TransactionPaymentMethod`) |
 | `migrations/` | Migrations `dbmate` (SQL puro), nomeadas `<timestamp de 14 dígitos>_<descrição-kebab>.sql` com blocos `-- migrate:up`/`-- migrate:down` |
+| `Dockerfile` | Imagem de produção (distroless, sem shell). O build copia só `src/` e os arquivos de configuração listados nele: arquivo novo necessário ao build precisa entrar ali |
 | `test/` | E2E Jest (`test/jest-e2e.json`) — hoje só `app.e2e-spec.ts`, que verifica o `/healthcheck` |
 
 ## 3. Fluxo Arquitetural

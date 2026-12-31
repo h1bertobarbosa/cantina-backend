@@ -87,6 +87,23 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # valores ficticios: a API sobe sem banco, que so e acessado nas requisicoes
+      - name: Testar a imagem antes do deploy
+        run: |
+          docker run -d --name api -p 3000:3000 \
+            -e JWT_SECRET="$(openssl rand -hex 32)" \
+            -e CORS_ORIGIN=https://example.com \
+            -e PG_HOST=db -e PG_USER=x -e PG_PASS=x -e PG_DB=x \
+            "$API_IMAGE:$GITHUB_REF_NAME"
+          for _ in $(seq 30); do
+            HEALTH="$(docker inspect api --format '{{.State.Health.Status}}')"
+            [ "$HEALTH" = healthy ] && break
+            sleep 1
+          done
+          [ "$HEALTH" = healthy ] || { docker logs api; exit 1; }
+          curl -fsS http://127.0.0.1:3000/healthcheck | grep -qF "\"version\":\"$GITHUB_REF_NAME\""
+          docker rm -f api
+
       - name: Deploy na VPS
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
