@@ -85,7 +85,7 @@ export class SessionsService {
         const { rows } = await client.query<SessionRow>(
           `SELECT u.*, s.token_hash, s.previous_token_hash, s.rotated_at, s.expires_at
            FROM user_sessions s
-           JOIN users u ON u.id = s.user_id
+           JOIN users u ON u.id = s.user_id AND u.active
            WHERE s.id = $1
            FOR UPDATE OF s`,
           [sessionId],

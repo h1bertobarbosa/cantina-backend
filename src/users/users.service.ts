@@ -31,6 +31,9 @@ export interface InputGetById {
 export interface InputRemoveUser extends InputGetById {
   currentUserId: string;
 }
+export interface InputUpdateUserStatus extends InputRemoveUser {
+  active: boolean;
+}
 
 const USERS_ORDER_BY_COLUMNS: Record<string, string> = {
   name: 'name',
@@ -182,6 +185,37 @@ export class UsersService {
       return rows[0];
     });
     if (!user || user.account_id !== updateUserDto.accountId) {
+      throw new NotFoundException('Usuário não encontrado.');
+    }
+    return OutputUserDto.fromTable(user);
+  }
+
+  async updateStatus({
+    id,
+    accountId,
+    currentUserId,
+    active,
+  }: InputUpdateUserStatus) {
+    if (id === currentUserId) {
+      throw new BadRequestException(
+        'Você não pode ativar ou desativar o próprio usuário.',
+      );
+    }
+    await this.assertCanChange(id, accountId, currentUserId);
+
+    const user = await this.postgresService.withTransaction(async (client) => {
+      const { rows } = await client.query<UsersTable>(
+        'UPDATE users SET active = $1, updated_at = $2 WHERE id = $3 AND account_id = $4 RETURNING *',
+        [active, new Date(), id, accountId],
+      );
+      if (rows.length && !active) {
+        await client.query('DELETE FROM user_sessions WHERE user_id = $1', [
+          id,
+        ]);
+      }
+      return rows[0];
+    });
+    if (!user) {
       throw new NotFoundException('Usuário não encontrado.');
     }
     return OutputUserDto.fromTable(user);

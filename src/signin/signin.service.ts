@@ -32,6 +32,12 @@ export class SigninService {
     if (!passwordMatch) {
       throw new UnauthorizedException('E-mail ou senha inválidos.');
     }
+    // So depois da senha, para nao revelar a quem nao a tem que o usuario existe
+    if (!user.active) {
+      throw new UnauthorizedException(
+        'Usuário inativo. Fale com o administrador da conta.',
+      );
+    }
     return this.sessionsService.open(user);
   }
 }

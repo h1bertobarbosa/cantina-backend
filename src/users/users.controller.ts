@@ -19,6 +19,7 @@ import { Roles, RolesOrSelf } from 'src/signin/decorators/roles.decorator';
 import { User, UserSession } from 'src/signin/decorators/user.decorator';
 import { QueryUserDto } from './dto/query-user.dto';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 import { UpdatePasswordUserDto } from './dto/update-password-user.dto';
 
 @ApiTags('users')
@@ -80,6 +81,21 @@ export class UsersController {
       { ...updateUserDto, id, accountId: user.accountId },
       user,
     );
+  }
+
+  @Patch(':id/status')
+  @Roles('admin', 'auditor')
+  async updateStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() { active }: UpdateUserStatusDto,
+    @User() user: UserSession,
+  ) {
+    return this.usersService.updateStatus({
+      id,
+      accountId: user.accountId,
+      currentUserId: user.sub,
+      active,
+    });
   }
 
   @Delete(':id')
