@@ -78,7 +78,7 @@ export class UsersController {
   ) {
     return this.usersService.updatePassword(
       { ...updateUserDto, id, accountId: user.accountId },
-      user.sub,
+      user,
     );
   }
 

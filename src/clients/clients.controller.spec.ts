@@ -6,6 +6,7 @@ describe('ClientsController dependency management', () => {
   const user: UserSession = {
     accountId: 'account-id',
     sub: 'user-id',
+    sid: 'session-id',
     name: 'Operator',
     email: 'operator@example.com',
   };

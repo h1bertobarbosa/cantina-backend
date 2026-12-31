@@ -77,12 +77,43 @@ describe('UsersService roles', () => {
       () =>
         service.updatePassword(
           { ...target, password: 'Senha1234', passwordConfirm: 'Senha1234' },
-          'admin-id',
+          { sub: 'admin-id', sid: 'admin-session' },
         ),
     ],
     ['remove', () => service.remove({ ...target, currentUserId: 'admin-id' })],
   ])('does not let others %s an auditor', async (_, change) => {
     await expect(change()).rejects.toBeInstanceOf(ForbiddenException);
     expect(query).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('UsersService password change', () => {
+  it('ends the other sessions and keeps the current one', async () => {
+    const query = jest.fn().mockResolvedValue({
+      rows: [{ id: 'user-id', account_id: 'account-id' }],
+    });
+    const service = new UsersService(
+      {
+        withTransaction: (operation: (client: unknown) => unknown) =>
+          operation({ query }),
+      } as never,
+      { hash: jest.fn(), compare: jest.fn() },
+      { generate: jest.fn() },
+    );
+
+    await service.updatePassword(
+      {
+        id: 'user-id',
+        accountId: 'account-id',
+        password: 'Senha1234',
+        passwordConfirm: 'Senha1234',
+      },
+      { sub: 'user-id', sid: 'session-id' },
+    );
+
+    expect(query).toHaveBeenLastCalledWith(
+      expect.stringContaining('DELETE FROM user_sessions'),
+      ['user-id', 'session-id'],
+    );
   });
 });

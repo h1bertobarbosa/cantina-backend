@@ -13,7 +13,10 @@ async function bootstrap() {
   app.enableShutdownHooks();
   const logger = app.get<LoggerService>(LOGGER);
   const configService = app.get(ConfigService);
-  app.enableCors({ origin: configService.get('http.corsOrigin') });
+  app.enableCors({
+    origin: configService.get('http.corsOrigin'),
+    credentials: true,
+  });
   app.useLogger(logger);
   app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
   app.useGlobalFilters(new HttpExceptionFilter(logger));

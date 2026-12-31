@@ -32,6 +32,16 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...env, [name]: value })).toThrow(name);
   });
 
+  it('requires the frontend origin in production', () => {
+    const production = { ...env, NODE_ENV: 'production' };
+    expect(() => validateEnv(production)).toThrow('CORS_ORIGIN');
+    expect(() => validateEnv({ ...production, CORS_ORIGIN: '*' })).toThrow(
+      'CORS_ORIGIN',
+    );
+    const config = { ...production, CORS_ORIGIN: 'https://app.example.com' };
+    expect(validateEnv(config)).toBe(config);
+  });
+
   it('does not expose values in the error', () => {
     expect(() => validateEnv({ ...env, PG_PORT: 'abc' })).not.toThrow(
       /segredo-de-teste|senha/,
@@ -46,9 +56,9 @@ describe('httpConfig', () => {
   });
 
   it.each([
-    [{}, '*', true],
-    [{ NODE_ENV: 'production' }, '*', false],
-    [{ NODE_ENV: 'production', SWAGGER_ENABLED: 'true' }, '*', true],
+    [{}, true, true],
+    [{ NODE_ENV: 'production' }, true, false],
+    [{ NODE_ENV: 'production', SWAGGER_ENABLED: 'true' }, true, true],
     [
       { CORS_ORIGIN: 'https://a.com, https://b.com' },
       ['https://a.com', 'https://b.com'],

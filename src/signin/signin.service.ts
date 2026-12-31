@@ -1,35 +1,23 @@
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { CreateSigninDto } from './dto/create-signin.dto';
-import { OutputSigninDto } from './dto/update-signin.dto';
 import {
   HASHING_PROVIDER,
   HashingProvider,
 } from 'src/libs/src/hashing/contract/hashing-provider.interface';
 import { PostgresService } from 'src/postgres/postgres.service';
-import { JwtService } from '@nestjs/jwt';
-import { UserRole } from 'src/users/user-role';
+import { UsersTable } from 'src/users/ports/users-table.interface';
+import { SessionsService, SessionTokens } from './sessions.service';
 
-interface UserTable {
-  id: number;
-  account_id: number;
-  external_id: string;
-  name: string;
-  email: string;
-  password: string;
-  document: string;
-  role: UserRole;
-  createdAt: Date;
-}
 @Injectable()
 export class SigninService {
   constructor(
     private readonly postgresService: PostgresService,
     @Inject(HASHING_PROVIDER)
     private readonly hashingProvider: HashingProvider,
-    private jwtService: JwtService,
+    private readonly sessionsService: SessionsService,
   ) {}
-  async create(createSigninDto: CreateSigninDto): Promise<OutputSigninDto> {
-    const res = await this.postgresService.query<UserTable>(
+  async create(createSigninDto: CreateSigninDto): Promise<SessionTokens> {
+    const res = await this.postgresService.query<UsersTable>(
       'SELECT * FROM users WHERE lower(email) = lower($1)',
       [createSigninDto.email],
     );
@@ -44,14 +32,6 @@ export class SigninService {
     if (!passwordMatch) {
       throw new UnauthorizedException('E-mail ou senha inválidos.');
     }
-    const payload = {
-      sub: user.id,
-      accountId: user.account_id,
-      email: user.email,
-      name: user.name,
-      // So para a interface; a permissao e conferida no banco (RolesGuard)
-      role: user.role,
-    };
-    return { accessToken: await this.jwtService.signAsync(payload) };
+    return this.sessionsService.open(user);
   }
 }
