@@ -111,8 +111,8 @@ export class ProductsService {
   }
 
   async update(updateProductDto: UpdateProductDto) {
-    const row = await this.postgresService.query<ProductTable>(
-      `UPDATE products SET name = $1, price = $2, updated_at = $3 WHERE id = $4 AND account_id = $5 RETURNING *`,
+    const [product] = await this.postgresService.query<ProductTable>(
+      `UPDATE products SET name = COALESCE($1, name), price = COALESCE($2, price), updated_at = $3 WHERE id = $4 AND account_id = $5 RETURNING *`,
       [
         updateProductDto.name,
         updateProductDto.price,
@@ -121,7 +121,10 @@ export class ProductsService {
         updateProductDto.accountId,
       ],
     );
-    return new OutputProductDto(row[0]);
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+    return new OutputProductDto(product);
   }
 
   async remove({ id, accountId }: InputGetById) {
