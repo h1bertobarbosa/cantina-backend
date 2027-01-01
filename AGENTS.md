@@ -188,6 +188,10 @@ npm run lint
 # formatação
 npm run format
 
+# pre-commit (Husky + lint-staged): roda sozinho no git commit, nos *.ts em stage
+# corrige o que for possível e bloqueia o commit se sobrar erro; para testar à mão:
+npx lint-staged
+
 # testes unitários
 npm run test
 npm run test:watch
